@@ -188,4 +188,8 @@ io.on('connection', (socket) => {
     });
 });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`Signaling server running on port ${PORT}`));
+if (require.main === module) {
+    server.listen(PORT, '0.0.0.0', () => console.log(`Signaling server running on port ${PORT}`));
+}
+
+module.exports = { app, server, io };

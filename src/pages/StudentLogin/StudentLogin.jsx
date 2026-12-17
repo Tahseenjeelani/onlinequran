@@ -1,56 +1,40 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth, db } from '../../firebase';
 import Header from '../../components/Header/Header';
 import styles from './StudentLogin.module.css';
 
 const StudentLogin = () => {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Comment out auto-login for testing multiple students
-  // useEffect(() => {
-  //   const savedStudent = localStorage.getItem('currentStudent');
-  //   if (savedStudent) {
-  //     navigate('/student-panel');
-  //   }
-  // }, [navigate]);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleLogin = async event => {
+    event.preventDefault();
     setLoading(true);
     setError('');
-
     try {
-      // Query students collection for matching credentials
-      const studentsQuery = query(
-        collection(db, 'students'),
-        where('username', '==', username),
-        where('password', '==', password)
-      );
-
-      const querySnapshot = await getDocs(studentsQuery);
-      
-      if (!querySnapshot.empty) {
-        const studentDoc = querySnapshot.docs[0];
-        const studentData = {
-          id: studentDoc.id,
-          ...studentDoc.data()
-        };
-
-        // Save student data to localStorage and context
-        localStorage.setItem('currentStudent', JSON.stringify(studentData));
-        navigate('/student-panel');
-      } else {
-        setError('Invalid username or password');
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const userRecord = await getDoc(doc(db, 'users', credential.user.uid));
+      if (!userRecord.exists() || userRecord.get('role') !== 'student') {
+        await signOut(auth);
+        throw new Error('This account is not registered as a student.');
       }
-    } catch (error) {
-      console.error('Login error:', error);
-      setError('Login failed. Please try again.');
+      const studentId = userRecord.get('studentId') || credential.user.uid;
+      const studentDoc = await getDoc(doc(db, 'students', studentId));
+      if (!studentDoc.exists()) {
+        await signOut(auth);
+        throw new Error('Student profile not found. Ask your teacher to link your account.');
+      }
+      localStorage.setItem('currentStudent', JSON.stringify({ id: studentDoc.id, ...studentDoc.data() }));
+      navigate('/student-panel');
+    } catch (loginError) {
+      console.error('[AUTH] Student login failed:', loginError);
+      setError(loginError.code ? 'Unable to sign in. Check your email and password.' : loginError.message);
     } finally {
       setLoading(false);
     }
@@ -62,50 +46,41 @@ const StudentLogin = () => {
       <main className="pt-[55px] flex-grow">
         <section className={styles.heroSection}>
           <div className={`${styles.heroContent} container mx-auto px-4 py-16`}>
-            <h1 className="mb-6 text-heading">
-              Student Login
-            </h1>
-            
+            <h1 className="mb-6 text-heading">Student Login</h1>
             <form onSubmit={handleLogin} className="max-w-md mx-auto">
               <div className="mb-4">
-                <input 
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                <input
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
                   className="w-full p-3 rounded bg-black bg-opacity-50 text-white border border-gray-600"
-                  placeholder="Username"
+                  placeholder="Email"
                   required
                 />
               </div>
-              
               <div className="mb-6">
-                <input 
+                <input
                   type="password"
+                  autoComplete="current-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={event => setPassword(event.target.value)}
                   className="w-full p-3 rounded bg-black bg-opacity-50 text-white border border-gray-600"
                   placeholder="Password"
                   required
                 />
               </div>
-
-              {error && (
-                <div className="mb-4 text-red-400 text-sm">
-                  {error}
-                </div>
-              )}
-
-              <button 
+              {error && <div role="alert" className="mb-4 text-red-400 text-sm">{error}</div>}
+              <button
                 type="submit"
                 disabled={loading}
                 className="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 px-6 rounded-lg transition-colors disabled:opacity-50"
               >
-                {loading ? 'Logging in...' : 'Login'}
+                {loading ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
-            
             <p className="text-white text-opacity-70 mt-6 text-note">
-              Contact your teacher if you forgot your credentials.
+              Sign in using the Firebase Authentication account linked to your student profile.
             </p>
           </div>
         </section>

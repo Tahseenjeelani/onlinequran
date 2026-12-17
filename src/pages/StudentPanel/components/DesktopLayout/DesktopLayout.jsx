@@ -24,7 +24,7 @@ const DesktopLayout = () => {
   const [isFileViewerFullscreen, setIsFileViewerFullscreen] = useState(false);
 
   // Global Call Context
-  const { incomingCall, answerIncomingCall, declineIncomingCall, isCallActive, targetId, initializeSocket } = useCall();
+  const { incomingCall, answerIncomingCall, declineIncomingCall, targetId, initializeSocket, callState } = useCall();
 
   useEffect(() => {
     const currentStudent = JSON.parse(localStorage.getItem('currentStudent'));
@@ -38,7 +38,7 @@ const DesktopLayout = () => {
     presenceService.updateStudentStatus(currentStudent.id, 'online');
     
     // Register socket globally
-    initializeSocket(currentStudent.id, 'student');
+    initializeSocket();
 
     // Load files shared with this student
     const filesQuery = query(
@@ -136,7 +136,7 @@ const DesktopLayout = () => {
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>Live Session</h2>
           <div className={styles.panelSubtitle}>
-            {targetId ? 'Call Active' : incomingCall ? 'Incoming Call...' : ''}
+            {targetId ? `Call ${callState}` : incomingCall ? 'Ringing' : ''}
           </div>
         </div>
         <div className={styles.panelContent} style={{ padding: targetId || incomingCall ? '0' : '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: (targetId || incomingCall) ? 'transparent' : 'transparent' }}>
@@ -149,6 +149,7 @@ const DesktopLayout = () => {
               call={incomingCall}
               onAnswer={handleAnswerCall}
               onDecline={handleDeclineCall}
+              isJoining={callState === 'connecting'}
             />
           ) : null}
         </div>

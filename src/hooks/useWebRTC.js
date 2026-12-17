@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { socketService } from '../services/socketService';
 
-const STUN_SERVERS = {
+const PEER_CONFIGURATION = {
     iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
     ],
 };
 
-export const useWebRTC = (targetId, isInitiator = false, updateDebug) => {
+export const useWebRTC = (targetId, isInitiator = false, updateDebug, userRole) => {
     const [localStream, setLocalStream] = useState(null);
     const [remoteStream, setRemoteStream] = useState(null);
     const [isCallActive, setIsCallActive] = useState(false);
@@ -16,291 +16,206 @@ export const useWebRTC = (targetId, isInitiator = false, updateDebug) => {
     const [isVideoEnabled, setIsVideoEnabled] = useState(true);
     const [isScreenSharing, setIsScreenSharing] = useState(false);
     const [connectionStatus, setConnectionStatus] = useState('disconnected');
-
+    const [remoteMediaState, setRemoteMediaState] = useState({ audioEnabled: true, videoEnabled: true });
     const peerConnection = useRef(null);
     const localStreamRef = useRef(null);
     const iceCandidateQueue = useRef([]);
-    const pendingOfferRef = useRef(null); // Used if student accepts call and passes offer into hook
 
     const setStatus = useCallback((status) => {
         setConnectionStatus(status);
-        if (updateDebug) updateDebug({ connectionState: status });
+        updateDebug?.({ connectionState: status });
     }, [updateDebug]);
 
     const flushIceCandidateQueue = useCallback(async () => {
-        while (iceCandidateQueue.current.length > 0) {
+        while (iceCandidateQueue.current.length && peerConnection.current?.remoteDescription) {
             const candidate = iceCandidateQueue.current.shift();
-            if (peerConnection.current && peerConnection.current.remoteDescription) {
-                try {
-                    await peerConnection.current.addIceCandidate(new RTCIceCandidate(candidate));
-                } catch (e) {
-                    console.error('Error adding queued ice candidate', e);
-                }
-            } else {
-                iceCandidateQueue.current.unshift(candidate);
-                break;
-            }
+            try { await peerConnection.current.addIceCandidate(new RTCIceCandidate(candidate)); }
+            catch (error) { console.error('[CALL] Failed to add queued ICE candidate:', error); }
         }
     }, []);
 
     const createPeerConnection = useCallback(() => {
-        if (peerConnection.current) return;
-
-        console.log('Creating PeerConnection');
-        peerConnection.current = new RTCPeerConnection(STUN_SERVERS);
+        if (peerConnection.current) return peerConnection.current;
+        console.info('[CALL] Creating RTCPeerConnection with public STUN servers.');
+        const pc = new RTCPeerConnection(PEER_CONFIGURATION);
+        peerConnection.current = pc;
         setStatus('connecting');
-
-        peerConnection.current.onicecandidate = (event) => {
-            if (event.candidate) {
-                console.log('[CALL] ICE candidate sent');
-                if (updateDebug) updateDebug({ iceCount: prev => prev + 1 });
-                socketService.emit('ice-candidate', {
-                    candidate: event.candidate,
-                    targetId
-                });
+        pc.onicecandidate = ({ candidate }) => {
+            if (!candidate) return;
+            console.debug('[CALL] Local ICE candidate gathered.');
+            updateDebug?.({ iceCount: previous => previous + 1 });
+            socketService.emit('ice-candidate', candidate);
+        };
+        pc.ontrack = ({ streams, track }) => {
+            console.info('[CALL] Remote track received:', track.kind);
+            let stream = streams?.[0];
+            if (!stream) {
+                stream = new MediaStream();
+                stream.addTrack(track);
             }
+            setRemoteStream(stream);
         };
-
-        peerConnection.current.ontrack = (event) => {
-            console.log('Received remote track', event.streams[0]);
-            setRemoteStream(event.streams[0]);
-            setStatus('connected');
+        pc.oniceconnectionstatechange = () => {
+            const state = pc.iceConnectionState;
+            console.info('[CALL] iceConnectionState:', state);
+            if (state === 'connected' || state === 'completed') setStatus('connected');
+            if (state === 'failed') setStatus('failed');
+            if (state === 'disconnected') setStatus('disconnected');
         };
-
-        peerConnection.current.onconnectionstatechange = () => {
-            console.log('[CALL] connection state:', peerConnection.current?.connectionState);
-            if (peerConnection.current?.connectionState === 'connected') {
+        pc.onconnectionstatechange = () => {
+            const state = pc.connectionState;
+            console.info('[CALL] connectionState:', state);
+            if (state === 'connected') {
                 setStatus('connected');
-                if (updateDebug) updateDebug({ callState: 'connected' });
-            } else if (peerConnection.current?.connectionState === 'disconnected' || peerConnection.current?.connectionState === 'failed') {
-                setStatus('disconnected');
-            }
+                updateDebug?.({ callState: 'connected' });
+                socketService.emit('peer-call-state', { state: 'connected' });
+            } else if (state === 'failed' || state === 'disconnected') {
+                setStatus(state);
+                socketService.emit('peer-call-state', { state });
+            } else if (state === 'connecting') setStatus('connecting');
         };
-
-    }, [targetId, setStatus, updateDebug]);
+        pc.onsignalingstatechange = () => console.info('[CALL] signalingState:', pc.signalingState);
+        pc.onicecandidateerror = event => console.error('[CALL] ICE candidate error:', event.errorCode, event.errorText, event.url);
+        return pc;
+    }, [setStatus, updateDebug]);
 
     const startLocalStream = useCallback(async () => {
-        try {
-            if (localStreamRef.current) return localStreamRef.current;
-            console.log('Getting user media');
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-            setLocalStream(stream);
-            localStreamRef.current = stream;
-            return stream;
-        } catch (error) {
-            console.error('Error accessing media devices:', error);
-            return null;
-        }
+        if (localStreamRef.current) return localStreamRef.current;
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera/microphone access requires HTTPS or localhost.');
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        localStreamRef.current = stream;
+        setLocalStream(stream);
+        return stream;
     }, []);
 
     const startCall = useCallback(async () => {
-        if (!targetId) return;
-        console.log('Starting call...');
-        
-        if (updateDebug) updateDebug({ callState: 'initiating' });
+        if (!targetId || userRole !== 'teacher') throw new Error('Only the teacher in an active call can create an offer.');
+        try {
+            const stream = await startLocalStream();
+            const pc = createPeerConnection();
+            stream.getTracks().forEach(track => pc.addTrack(track, stream));
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            socketService.emit('offer', { offer });
+            updateDebug?.({ callState: 'connecting', offerSent: true });
+            setIsCallActive(true);
+        } catch (error) {
+            console.error('[CALL] Offer creation/signaling failed:', error);
+            throw error;
+        }
+    }, [targetId, userRole, startLocalStream, createPeerConnection, updateDebug]);
 
-        const stream = await startLocalStream();
-        if (!stream) return;
-
-        createPeerConnection();
-
-        stream.getTracks().forEach(track => {
-            peerConnection.current.addTrack(track, stream);
-        });
-
-        console.log('Creating offer');
-        const offer = await peerConnection.current.createOffer();
-        await peerConnection.current.setLocalDescription(offer);
-
-        console.log('[CALL] offer sent');
-        socketService.emit('offer', { offer, targetId });
-        
-        if (updateDebug) updateDebug({ offerSent: true });
-        setIsCallActive(true);
-    }, [createPeerConnection, startLocalStream, targetId, updateDebug]);
-
-    const answerCall = useCallback(async (incomingOffer) => {
-        if (!targetId) return;
-        console.log('Answering call...');
-        
-        if (updateDebug) updateDebug({ callState: 'answering' });
-
-        const stream = await startLocalStream();
-        if (!stream) return;
-
-        createPeerConnection();
-
-        stream.getTracks().forEach(track => {
-            peerConnection.current.addTrack(track, stream);
-        });
-
-        console.log('Setting remote description (offer)');
-        await peerConnection.current.setRemoteDescription(new RTCSessionDescription(incomingOffer));
-        await flushIceCandidateQueue();
-
-        console.log('Creating answer');
-        const answer = await peerConnection.current.createAnswer();
-        await peerConnection.current.setLocalDescription(answer);
-
-        console.log('[CALL] answer sent');
-        socketService.emit('answer', { answer, targetId });
-        
-        if (updateDebug) updateDebug({ answerSent: true });
-        setIsCallActive(true);
-    }, [createPeerConnection, startLocalStream, targetId, flushIceCandidateQueue, updateDebug]);
+    const answerCall = useCallback(async (offer) => {
+        if (!targetId || userRole !== 'student') return;
+        try {
+            const stream = await startLocalStream();
+            const pc = createPeerConnection();
+            stream.getTracks().forEach(track => pc.addTrack(track, stream));
+            await pc.setRemoteDescription(new RTCSessionDescription(offer));
+            await flushIceCandidateQueue();
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            socketService.emit('answer', { answer });
+            updateDebug?.({ callState: 'connecting', answerSent: true });
+            setIsCallActive(true);
+        } catch (error) {
+            console.error('[CALL] Answer creation/signaling failed:', error);
+            setStatus('failed');
+            socketService.emit('leave-call');
+        }
+    }, [targetId, userRole, startLocalStream, createPeerConnection, flushIceCandidateQueue, updateDebug, setStatus]);
 
     const handleIceCandidate = useCallback(async (candidate) => {
-        console.log('[CALL] ICE candidate received');
-        if (peerConnection.current && peerConnection.current.remoteDescription) {
-            try {
-                await peerConnection.current.addIceCandidate(new RTCIceCandidate(candidate));
-            } catch (e) {
-                console.error('Error adding received ice candidate', e);
-            }
-        } else {
-            console.log('Queueing ICE candidate until remote description is set');
+        if (!candidate) return;
+        if (!peerConnection.current?.remoteDescription) {
             iceCandidateQueue.current.push(candidate);
+            return;
         }
+        try { await peerConnection.current.addIceCandidate(new RTCIceCandidate(candidate)); }
+        catch (error) { console.error('[CALL] Failed to add remote ICE candidate:', error); }
     }, []);
 
     const handleAnswer = useCallback(async (answer) => {
-        if (peerConnection.current) {
-            console.log('[CALL] answer received');
-            if (updateDebug) updateDebug({ answerReceived: true });
-            
-            console.log('Setting remote description (answer)');
+        try {
+            if (!peerConnection.current) throw new Error('Received answer without a peer connection.');
             await peerConnection.current.setRemoteDescription(new RTCSessionDescription(answer));
+            updateDebug?.({ answerReceived: true });
             await flushIceCandidateQueue();
-        }
+        } catch (error) { console.error('[CALL] Failed to apply answer:', error); }
     }, [flushIceCandidateQueue, updateDebug]);
 
     const endCall = useCallback((emitSocket = true) => {
-        console.log('call ended');
-        if (localStreamRef.current) {
-            localStreamRef.current.getTracks().forEach(track => {
-                track.stop();
-                track.enabled = false;
-            });
-            setLocalStream(null);
-            localStreamRef.current = null;
-        }
+        console.info('[CALL] Closing peer connection.');
+        if (emitSocket) socketService.emit(userRole === 'student' ? 'leave-call' : 'end-call');
+        localStreamRef.current?.getTracks().forEach(track => track.stop());
+        localStreamRef.current = null;
+        setLocalStream(null);
         setRemoteStream(null);
-        if (peerConnection.current) {
-            peerConnection.current.close();
-            peerConnection.current = null;
-        }
         setIsCallActive(false);
+        setIsAudioEnabled(true);
+        setIsVideoEnabled(true);
+        setRemoteMediaState({ audioEnabled: true, videoEnabled: true });
+        iceCandidateQueue.current = [];
+        peerConnection.current?.close();
+        peerConnection.current = null;
         setStatus('disconnected');
-        if (updateDebug) updateDebug({ callState: 'idle', offerSent: false, offerReceived: false, answerSent: false, answerReceived: false, iceCount: 0 });
-        
-        if (emitSocket && targetId) {
-            socketService.emit('end-call', { targetId });
-        }
-    }, [targetId, setStatus, updateDebug]);
+        updateDebug?.({ callState: 'ended', offerSent: false, offerReceived: false, answerSent: false, answerReceived: false, iceCount: 0 });
+    }, [userRole, setStatus, updateDebug]);
 
     const toggleAudio = useCallback(() => {
-        if (localStreamRef.current) {
-            const audioTrack = localStreamRef.current.getAudioTracks()[0];
-            if (audioTrack) {
-                audioTrack.enabled = !audioTrack.enabled;
-                setIsAudioEnabled(audioTrack.enabled);
-            }
-        }
-    }, []);
-
+        const track = localStreamRef.current?.getAudioTracks()[0];
+        if (!track) return;
+        track.enabled = !track.enabled;
+        setIsAudioEnabled(track.enabled);
+        socketService.emit('media-state', { audioEnabled: track.enabled, videoEnabled: isVideoEnabled });
+    }, [isVideoEnabled]);
     const toggleVideo = useCallback(() => {
-        if (localStreamRef.current) {
-            const videoTrack = localStreamRef.current.getVideoTracks()[0];
-            if (videoTrack) {
-                videoTrack.enabled = !videoTrack.enabled;
-                setIsVideoEnabled(videoTrack.enabled);
-            }
-        }
-    }, []);
+        const track = localStreamRef.current?.getVideoTracks()[0];
+        if (!track) return;
+        track.enabled = !track.enabled;
+        setIsVideoEnabled(track.enabled);
+        socketService.emit('media-state', { audioEnabled: isAudioEnabled, videoEnabled: track.enabled });
+    }, [isAudioEnabled]);
 
     const startScreenShare = useCallback(async () => {
         try {
             const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
             const screenTrack = screenStream.getVideoTracks()[0];
-
-            if (peerConnection.current && localStreamRef.current) {
-                const senders = peerConnection.current.getSenders();
-                const videoSender = senders.find(s => s.track?.kind === 'video');
-
-                if (videoSender) {
-                    await videoSender.replaceTrack(screenTrack);
-                    setIsScreenSharing(true);
-                    
-                    const newStream = new MediaStream([screenTrack, localStreamRef.current.getAudioTracks()[0]]);
-                    setLocalStream(newStream);
-                }
-
-                screenTrack.onended = () => {
-                    stopScreenShare();
-                };
+            const videoSender = peerConnection.current?.getSenders().find(sender => sender.track?.kind === 'video');
+            if (videoSender) {
+                await videoSender.replaceTrack(screenTrack);
+                setIsScreenSharing(true);
+                screenTrack.onended = () => { videoSender.replaceTrack(localStreamRef.current?.getVideoTracks()[0] || null); setIsScreenSharing(false); };
             }
-        } catch (error) {
-            console.error("Error starting screen share:", error);
-        }
+        } catch (error) { console.error('[CALL] Screen sharing failed:', error); }
     }, []);
-
     const stopScreenShare = useCallback(async () => {
-        if (peerConnection.current && localStreamRef.current) {
-            const videoTrack = localStreamRef.current.getVideoTracks()[0];
-            const senders = peerConnection.current.getSenders();
-            const videoSender = senders.find(s => s.track?.kind === 'video');
-
-            if (videoSender && videoTrack) {
-                await videoSender.replaceTrack(videoTrack);
-                setIsScreenSharing(false);
-                setLocalStream(localStreamRef.current);
-            }
-        }
-    }, []);
-
-    // Set incoming offer resolving via ref mechanism
-    const processPendingOffer = useCallback((offer) => {
-        pendingOfferRef.current = offer;
+        const videoTrack = localStreamRef.current?.getVideoTracks()[0];
+        const videoSender = peerConnection.current?.getSenders().find(sender => sender.track?.kind === 'video');
+        if (videoSender && videoTrack) await videoSender.replaceTrack(videoTrack);
+        setIsScreenSharing(false);
     }, []);
 
     useEffect(() => {
-        if (isInitiator && targetId && !isCallActive) {
-            startCall();
-        } else if (!isInitiator && targetId && pendingOfferRef.current && !isCallActive) {
-            answerCall(pendingOfferRef.current);
-            pendingOfferRef.current = null;
-        }
-    }, [isInitiator, targetId, isCallActive, startCall, answerCall]);
-
-    useEffect(() => {
-        const onAnswer = (answer) => handleAnswer(answer);
-        const onIceCandidate = (candidate) => handleIceCandidate(candidate);
-        const onRemoteCallEnd = () => endCall(false); // Do not echo back end call
-        
-        socketService.on('answer', onAnswer);
-        socketService.on('ice-candidate', onIceCandidate);
-        socketService.on('call-ended', onRemoteCallEnd);
-
-        return () => {
-            socketService.off('answer', onAnswer);
-            socketService.off('ice-candidate', onIceCandidate);
-            socketService.off('call-ended', onRemoteCallEnd);
+        const onOffer = offer => {
+            if (userRole !== 'student') return;
+            updateDebug?.({ offerReceived: true });
+            answerCall(offer);
         };
-    }, [handleAnswer, handleIceCandidate, endCall]);
+        const onAnswer = answer => { if (userRole === 'teacher') handleAnswer(answer); };
+        const onIce = candidate => handleIceCandidate(candidate);
+        const onMediaState = state => setRemoteMediaState(state);
+        socketService.on('offer', onOffer);
+        socketService.on('answer', onAnswer);
+        socketService.on('ice-candidate', onIce);
+        socketService.on('media-state', onMediaState);
+        return () => {
+            socketService.off('offer', onOffer);
+            socketService.off('answer', onAnswer);
+            socketService.off('ice-candidate', onIce);
+            socketService.off('media-state', onMediaState);
+        };
+    }, [userRole, answerCall, handleAnswer, handleIceCandidate, updateDebug]);
 
-    return {
-        localStream,
-        remoteStream,
-        endCall,
-        isCallActive,
-        connectionStatus,
-        isAudioEnabled,
-        isVideoEnabled,
-        isScreenSharing,
-        toggleAudio,
-        toggleVideo,
-        startScreenShare,
-        stopScreenShare,
-        processPendingOffer
-    };
+    return { localStream, remoteStream, endCall, isCallActive, connectionStatus, isAudioEnabled, isVideoEnabled, isScreenSharing, remoteMediaState, toggleAudio, toggleVideo, startScreenShare, stopScreenShare, startCall };
 };

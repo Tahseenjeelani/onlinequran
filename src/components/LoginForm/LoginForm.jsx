@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import styles from './LoginForm.module.css';
-import Button from '../Button/Button';
 
-const LoginForm = ({ onSubmit }) => {
-  const [username, setUsername] = useState('');
+// Teacher login uses Firebase Authentication; a display name alone is not an identity.
+const LoginForm = ({ onSubmit, loading = false }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (username.trim()) {
-      onSubmit(username.trim());
-    }
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (email.trim() && password) onSubmit(email.trim(), password);
   };
 
   return (
@@ -17,20 +16,33 @@ const LoginForm = ({ onSubmit }) => {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <input
-            type="text"
-            id="username"
-            name="username"
+            type="email"
+            id="teacher-email"
+            name="email"
             required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            value={email}
+            onChange={event => setEmail(event.target.value)}
             className={`${styles.formInput} text-input`}
-            placeholder="Enter your username"
+            placeholder="Teacher email"
           />
         </div>
-        
-        <Button type="submit" fullWidth>
-          Continue
-        </Button>
+        <div>
+          <input
+            type="password"
+            id="teacher-password"
+            name="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={event => setPassword(event.target.value)}
+            className={`${styles.formInput} text-input`}
+            placeholder="Password"
+          />
+        </div>
+        <button type="submit" disabled={loading} className="w-full text-white bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 shadow-lg font-medium rounded-lg px-5 py-2 text-center transition-all disabled:opacity-50">
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
       </form>
     </div>
   );

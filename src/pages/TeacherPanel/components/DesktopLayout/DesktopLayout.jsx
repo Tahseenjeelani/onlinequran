@@ -24,10 +24,10 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
   const [studentStatus, setStudentStatus] = useState({});
 
   // Global Call Context
-  const { initiateCall, endCurrentCall, isCallActive, targetId, initializeSocket } = useCall();
+  const { initiateCall, endCurrentCall, targetId, initializeSocket, callState, userRole } = useCall();
 
   useEffect(() => {
-    initializeSocket('teacher', 'teacher');
+    initializeSocket();
   }, [initializeSocket]);
 
   // Load students and files
@@ -141,7 +141,7 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
     } else {
       // Start session
       if (mainSelectedStudent) {
-        await initiateCall(mainSelectedStudent, 'teacher');
+        await initiateCall(mainSelectedStudent);
       } else {
         alert('Please select a student first');
       }
@@ -271,7 +271,7 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>Live Session</h2>
           <div className={styles.panelSubtitle}>
-            {targetId ? 'Call Active (See Overlay)' : 'Ready to start'}
+            {targetId ? `Call ${callState}` : 'Ready to start'}
           </div>
         </div>
         <div className={styles.panelContent} style={{ padding: targetId ? '0' : '20px', height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -279,7 +279,7 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
             <div style={{ flex: 1, position: 'relative', width: '100%' }}>
               <GlobalCallOverlay />
             </div>
-          ) : (
+          ) : userRole === 'teacher' ? (
             <div className={styles.sessionControls}>
               <button
                 className={`${styles.sessionButton} ${mainSelectedStudent
@@ -292,7 +292,7 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
                 Start Session
               </button>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 

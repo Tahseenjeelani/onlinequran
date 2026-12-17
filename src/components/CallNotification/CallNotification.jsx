@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import styles from './CallNotification.module.css';
 
-const CallNotification = ({ call, onAnswer, onDecline }) => {
+const CallNotification = ({ call, onAnswer, onDecline, isJoining = false }) => {
   useEffect(() => {
     const audio = new Audio('https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg');
     audio.loop = true;
@@ -24,14 +24,15 @@ const CallNotification = ({ call, onAnswer, onDecline }) => {
           <button 
             className={styles.answerButton}
             onClick={onAnswer}
+            disabled={isJoining}
           >
-            Answer
+            {isJoining ? 'Joining…' : 'Join'}
           </button>
           <button 
             className={styles.declineButton}
             onClick={onDecline}
           >
-            Decline
+            Leave
           </button>
         </div>
       </div>

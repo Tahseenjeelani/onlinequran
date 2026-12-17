@@ -61,6 +61,23 @@
   object-fit: cover;
 }
 
+.remoteMediaStatus {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 11;
+  display: flex;
+  gap: 8px;
+  color: white;
+  font-size: 13px;
+}
+
+.remoteMediaStatus span {
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.65);
+}
+
 .statusMessage {
   position: absolute;
   color: white;
@@ -114,6 +131,12 @@
 .controlBtn:hover {
   background: #444;
   transform: scale(1.05);
+}
+
+.controlBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .controlBtn.disabled {

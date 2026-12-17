@@ -24,11 +24,11 @@ const MobileTabs = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [isFileViewerFullscreen, setIsFileViewerFullscreen] = useState(false);
 
-  const { initiateCall, endCurrentCall, targetId, initializeSocket } = useCall();
+  const { initiateCall, endCurrentCall, targetId, initializeSocket, callState, userRole } = useCall();
 
   // Load students and files
   useEffect(() => {
-    initializeSocket('teacher', 'teacher');
+    initializeSocket();
     const fetchData = async () => {
       try {
         // Fetch students
@@ -58,7 +58,7 @@ const MobileTabs = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [initializeSocket]);
 
   // Real-time messages listener for mobile - FIXED
   useEffect(() => {
@@ -264,7 +264,7 @@ const MobileTabs = () => {
     } else {
       if (mainSelectedStudent) {
         setSessionStudent(mainSelectedStudent);
-        await initiateCall(mainSelectedStudent, 'teacher');
+        await initiateCall(mainSelectedStudent);
       }
     }
   };
@@ -307,7 +307,7 @@ const MobileTabs = () => {
       <div className={`${styles.mobileTab} ${activeTab === 'conference' ? styles.active : ''}`}>
         {renderSectionHeader(
           'Live Session',
-          sessionStudent ? `${students.find(s => s.id === sessionStudent)?.name}${targetId ? ' (Active)' : ''}` : null
+          sessionStudent ? `${students.find(s => s.id === sessionStudent)?.name}${targetId ? ` (${callState})` : ''}` : null
         )}
         <div className={`${styles.mobileContent} ${styles.conferenceContent}`} style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: targetId ? 0 : '16px' }}>
           {targetId ? (
@@ -317,21 +317,17 @@ const MobileTabs = () => {
           ) : (
             <div className={styles.conferenceContainer}>
               <p className={styles.conferenceText}>Ready to start</p>
-              <div className={styles.conferenceButtonContainer}>
-                <button 
-                  className={`${styles.conferenceButton} ${
-                    targetId 
-                      ? styles.endSession 
-                      : mainSelectedStudent 
-                        ? styles.startSession 
-                        : styles.disabledSession
-                  }`}
-                  onClick={handleToggleSession}
-                  disabled={!targetId && !mainSelectedStudent}
-                >
-                  {targetId ? 'End Session' : 'Start Session'}
-                </button>
-              </div>
+              {userRole === 'teacher' && (
+                <div className={styles.conferenceButtonContainer}>
+                  <button
+                    className={`${styles.conferenceButton} ${mainSelectedStudent ? styles.startSession : styles.disabledSession}`}
+                    onClick={handleToggleSession}
+                    disabled={!mainSelectedStudent}
+                  >
+                    Start Session
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

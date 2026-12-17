@@ -48,6 +48,11 @@
   font-weight: 600;
 }
 
+.answerButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .declineButton {
   background: #EF4444;
   color: white;

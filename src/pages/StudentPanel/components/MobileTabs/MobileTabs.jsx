@@ -22,7 +22,7 @@ const MobileTabs = () => {
   const [messages, setMessages] = useState([]);
   const [currentFile, setCurrentFile] = useState(null);
 
-  const { incomingCall, answerIncomingCall, declineIncomingCall, targetId, initializeSocket } = useCall();
+  const { incomingCall, answerIncomingCall, declineIncomingCall, targetId, initializeSocket, callState } = useCall();
 
   useEffect(() => {
     const currentStudent = JSON.parse(localStorage.getItem('currentStudent'));
@@ -32,7 +32,7 @@ const MobileTabs = () => {
     }
     setStudent(currentStudent);
     
-    initializeSocket(currentStudent.id, 'student');
+    initializeSocket();
 
     // Load files shared with this student
     const filesQuery = query(
@@ -178,7 +178,7 @@ const MobileTabs = () => {
       <div className={`${styles.mobileTab} ${activeTab === 'conference' ? styles.active : ''}`}>
         <div className={styles.panelSection}>
           <h2 className={styles.sectionTitle}>
-             {targetId ? 'Call Active' : incomingCall ? 'Incoming Call...' : 'Live Session'}
+             {targetId ? `Call ${callState}` : incomingCall ? 'Ringing' : 'Live Session'}
           </h2>
           <div className={styles.mobileContent} style={{ padding: targetId || incomingCall ? '0' : '16px', display: 'flex', flexDirection: 'column', height: '100%' }}>
             {targetId ? (
@@ -191,6 +191,7 @@ const MobileTabs = () => {
                     call={incomingCall}
                     onAnswer={handleAnswerCall}
                     onDecline={handleDeclineCall}
+                    isJoining={callState === 'connecting'}
                 />
               </div>
             ) : (

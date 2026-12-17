@@ -4,7 +4,6 @@ import styles from './GlobalCallOverlay.module.css';
 
 const GlobalCallOverlay = () => {
     const {
-        isCallActive,
         localStream,
         remoteStream,
         endCurrentCall,
@@ -17,33 +16,14 @@ const GlobalCallOverlay = () => {
         isScreenSharing,
         connectionStatus,
         targetId,
-        userRole
+        userRole,
+        callState,
+        remoteMediaState
     } = useCall();
 
     const localVideoRef = useRef(null);
     const remoteVideoRef = useRef(null);
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const audioRef = useRef(null);
-
-    useEffect(() => {
-        if (targetId && !isCallActive) {
-            if (!audioRef.current) {
-                audioRef.current = new Audio('https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg');
-                audioRef.current.loop = true;
-            }
-            audioRef.current.play().catch(e => console.log('Audio autoplay blocked', e));
-        } else {
-            if (audioRef.current) {
-                audioRef.current.pause();
-                audioRef.current.currentTime = 0;
-            }
-        }
-        return () => {
-            if (audioRef.current) {
-                audioRef.current.pause();
-            }
-        };
-    }, [targetId, isCallActive]);
 
     useEffect(() => {
         if (localVideoRef.current && localStream) {
@@ -80,8 +60,14 @@ const GlobalCallOverlay = () => {
                     />
                     {!remoteStream && (
                         <div className={styles.statusMessage}>
-                            <p>{!isCallActive ? 'Initiating Call...' : connectionStatus === 'connecting' ? 'Connecting...' : 'Waiting for peer...'}</p>
-                            <div className={styles.spinner}></div>
+                            <p>{callState === 'ringing' ? 'Ringing…' : callState === 'connecting' || connectionStatus === 'connecting' ? 'Connecting…' : callState === 'connected' ? 'Connected' : callState === 'failed' || connectionStatus === 'failed' ? 'Connection failed' : callState === 'disconnected' || connectionStatus === 'disconnected' ? 'Connection interrupted' : 'Waiting for peer…'}</p>
+                            {callState === 'ringing' || callState === 'connecting' ? <div className={styles.spinner}></div> : null}
+                        </div>
+                    )}
+                    {remoteStream && (!remoteMediaState.audioEnabled || !remoteMediaState.videoEnabled) && (
+                        <div className={styles.remoteMediaStatus}>
+                            {!remoteMediaState.audioEnabled && <span>Peer muted</span>}
+                            {!remoteMediaState.videoEnabled && <span>Peer video off</span>}
                         </div>
                     )}
                 </div>
@@ -103,6 +89,8 @@ const GlobalCallOverlay = () => {
                         onClick={toggleAudio}
                         className={`${styles.controlBtn} ${!isAudioEnabled ? styles.disabled : ''}`}
                         title={isAudioEnabled ? "Mute" : "Unmute"}
+                        aria-label={isAudioEnabled ? "Mute microphone" : "Unmute microphone"}
+                        disabled={!localStream}
                     >
                         {isAudioEnabled ? '🎤' : '🔇'}
                     </button>
@@ -111,6 +99,8 @@ const GlobalCallOverlay = () => {
                         onClick={toggleVideo}
                         className={`${styles.controlBtn} ${!isVideoEnabled ? styles.disabled : ''}`}
                         title={isVideoEnabled ? "Turn Off Video" : "Turn On Video"}
+                        aria-label={isVideoEnabled ? "Turn video off" : "Turn video on"}
+                        disabled={!localStream}
                     >
                         {isVideoEnabled ? '📷' : '📷🚫'}
                     </button>
@@ -128,7 +118,8 @@ const GlobalCallOverlay = () => {
                     <button
                         onClick={endCurrentCall}
                         className={`${styles.controlBtn} ${styles.endCallBtn}`}
-                        title="End Call"
+                        title={userRole === 'student' ? 'Leave call' : 'End call'}
+                        aria-label={userRole === 'student' ? 'Leave call' : 'End call'}
                     >
                         📞
                     </button>

@@ -11,19 +11,6 @@ if (!admin.apps.length) {
     let credential;
 
     if (creds && creds.trim().startsWith('{')) {
-        // Render: env var contains JSON content
-        const serviceAccount = JSON.parse(creds);
-        credential = admin.credential.cert(serviceAccount);
-    } else {
-        // Local: env var is a file path, or ADC is available
-        credential = admin.credential.applicationDefault();
-    }
-
-
-    const creds = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-    let credential;
-
-    if (creds && creds.trim().startsWith('{')) {
         // Render / cloud: env var holds the service account JSON content
         const serviceAccount = JSON.parse(creds);
         credential = admin.credential.cert(serviceAccount);
@@ -37,6 +24,7 @@ if (!admin.apps.length) {
         projectId: process.env.FIREBASE_PROJECT_ID || 'quranpwa',
     });
 }
+
 const db = admin.firestore();
 const auth = admin.auth();
 const ROLE_COLLECTION = process.env.AUTH_USER_COLLECTION || 'users';

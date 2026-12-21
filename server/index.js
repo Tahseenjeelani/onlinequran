@@ -19,9 +19,22 @@ if (!admin.apps.length) {
         credential = admin.credential.applicationDefault();
     }
 
+
+    const creds = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    let credential;
+
+    if (creds && creds.trim().startsWith('{')) {
+        // Render / cloud: env var holds the service account JSON content
+        const serviceAccount = JSON.parse(creds);
+        credential = admin.credential.cert(serviceAccount);
+    } else {
+        // Local: env var is a file path, or Application Default Credentials are available
+        credential = admin.credential.applicationDefault();
+    }
+
     admin.initializeApp({
         credential,
-        projectId: process.env.FIREBASE_PROJECT_ID || 'quranpwa'
+        projectId: process.env.FIREBASE_PROJECT_ID || 'quranpwa',
     });
 }
 const db = admin.firestore();

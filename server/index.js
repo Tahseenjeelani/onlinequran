@@ -1,9 +1,9 @@
+require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const admin = require('firebase-admin');
-require('dotenv').config();
 
 if (!admin.apps.length) {
     // Use Application Default Credentials (recommended) or GOOGLE_APPLICATION_CREDENTIALS.

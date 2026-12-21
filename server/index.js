@@ -6,16 +6,13 @@ const cors = require('cors');
 const admin = require('firebase-admin');
 
 if (!admin.apps.length) {
-    // Use Application Default Credentials (recommended) or GOOGLE_APPLICATION_CREDENTIALS.
     const creds = process.env.GOOGLE_APPLICATION_CREDENTIALS;
     let credential;
 
     if (creds && creds.trim().startsWith('{')) {
-        // Render / cloud: env var holds the service account JSON content
         const serviceAccount = JSON.parse(creds);
         credential = admin.credential.cert(serviceAccount);
     } else {
-        // Local: env var is a file path, or Application Default Credentials are available
         credential = admin.credential.applicationDefault();
     }
 

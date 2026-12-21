@@ -7,7 +7,22 @@ const admin = require('firebase-admin');
 
 if (!admin.apps.length) {
     // Use Application Default Credentials (recommended) or GOOGLE_APPLICATION_CREDENTIALS.
-    admin.initializeApp({ credential: admin.credential.applicationDefault() });
+    const creds = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    let credential;
+
+    if (creds && creds.trim().startsWith('{')) {
+        // Render: env var contains JSON content
+        const serviceAccount = JSON.parse(creds);
+        credential = admin.credential.cert(serviceAccount);
+    } else {
+        // Local: env var is a file path, or ADC is available
+        credential = admin.credential.applicationDefault();
+    }
+
+    admin.initializeApp({
+        credential,
+        projectId: process.env.FIREBASE_PROJECT_ID || 'quranpwa'
+    });
 }
 const db = admin.firestore();
 const auth = admin.auth();

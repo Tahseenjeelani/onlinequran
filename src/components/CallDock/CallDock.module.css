@@ -1,0 +1,93 @@
+/* Sits just above the mobile tab bar (40px) and never covers the controls. */
+
+.dock {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(48px + env(safe-area-inset-bottom));
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: dockPulse 1.4s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes dockPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.returnButton,
+.endButton {
+  border: none;
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.returnButton {
+  background: #d4af37;
+  color: #111;
+}
+
+.returnButton:hover {
+  background: #e6c24c;
+}
+
+.endButton {
+  background: #ef4444;
+  color: #fff;
+}
+
+.endButton:hover {
+  background: #dc2626;
+}
+
+@media (max-width: 375px) {
+  .dock {
+    left: 6px;
+    right: 6px;
+    padding: 5px 6px 5px 10px;
+  }
+
+  .label {
+    font-size: 0.68rem;
+  }
+}

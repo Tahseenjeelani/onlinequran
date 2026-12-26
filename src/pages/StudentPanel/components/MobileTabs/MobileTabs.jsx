@@ -8,36 +8,46 @@ import MessageInput from '../MessageInput/MessageInput';
 import FileViewer from '../FileViewer/FileViewer';
 import FooterTabs from './FooterTabs';
 import { useCall } from '../../../../context/CallContext';
-import { callService } from '../../../../services/callService';
-import { notificationService } from '../../../../services/notificationService';
-import CallNotification from '../../../../components/CallNotification/CallNotification';
+import { readStoredStudent, useSession } from '../../../../context/SessionContext';
 import GlobalCallOverlay from '../../../../components/GlobalCallOverlay/GlobalCallOverlay';
+import NotificationOptIn from '../../../../components/NotificationOptIn/NotificationOptIn';
+import CallDock from '../../../../components/CallDock/CallDock';
 import styles from './MobileTabs.module.css';
 
 const MobileTabs = () => {
   const navigate = useNavigate();
+  const session = useSession();
   const [activeTab, setActiveTab] = useState('conference');
-  const [student, setStudent] = useState(null);
+  const [student, setStudent] = useState(() => readStoredStudent());
   const [files, setFiles] = useState([]);
   const [messages, setMessages] = useState([]);
   const [currentFile, setCurrentFile] = useState(null);
+  const [isFileViewerFullscreen, setIsFileViewerFullscreen] = useState(false);
 
-  const { incomingCall, answerIncomingCall, declineIncomingCall, targetId, initializeSocket, callState } = useCall();
+  // The incoming-call sheet is rendered once by StudentPanel, so it is visible
+  // from every tab and never duplicated.
+  const { incomingCall, targetId, endCurrentCall, initializeSocket, callState } = useCall();
 
+  // Session persistence (item 3): reload restores the student from the
+  // persisted Firebase session instead of showing the login screen.
   useEffect(() => {
-    const currentStudent = JSON.parse(localStorage.getItem('currentStudent'));
-    if (!currentStudent) {
-      navigate('/student-login');
+    if (student) return;
+    if (session.status === 'authenticated' && session.student) {
+      setStudent(session.student);
       return;
     }
-    setStudent(currentStudent);
-    
+    if (session.status === 'unauthenticated') navigate('/student-login', { replace: true });
+  }, [session, student, navigate]);
+
+  useEffect(() => {
+    if (!student) return undefined;
+
     initializeSocket();
 
     // Load files shared with this student
     const filesQuery = query(
       collection(db, 'files'),
-      where('sharedWith', 'array-contains', currentStudent.id)
+      where('sharedWith', 'array-contains', student.id)
     );
 
     const unsubscribeFiles = onSnapshot(filesQuery, (snapshot) => {
@@ -49,7 +59,7 @@ const MobileTabs = () => {
     });
 
     // Load messages for this student
-    const conversationId = `teacher_${currentStudent.id}`;
+    const conversationId = `teacher_${student.id}`;
     const messagesQuery = query(
       collection(db, 'messages'),
       where('conversationId', '==', conversationId),
@@ -69,78 +79,17 @@ const MobileTabs = () => {
       unsubscribeFiles();
       unsubscribeMessages();
     };
-  }, [navigate, initializeSocket]);
+  }, [student, initializeSocket]);
 
-  const handleAnswerCall = async () => {
-    if (incomingCall) {
-      await answerIncomingCall();
-    }
-  };
+  // An incoming or running call always brings the Meeting tab forward; the dock
+  // below keeps it reachable if the student browses away afterwards.
+  useEffect(() => {
+    if (incomingCall || targetId) setActiveTab('conference');
+  }, [incomingCall, targetId]);
 
-  const handleDeclineCall = async () => {
-    if (incomingCall) {
-      declineIncomingCall();
-    }
-  };
-
-  const handleFileClick = async (file) => {
+  const handleFileClick = (file) => {
     setCurrentFile(file);
     setActiveTab('fileViewer');
-    
-    // Check if file exists locally first
-    const isAvailableLocally = await checkLocalFile(file);
-    if (!isAvailableLocally) {
-      // Download file in background
-      downloadFileToLocal(file);
-    }
-  };
-
-  const checkLocalFile = async (file) => {
-    try {
-      const localFileKey = `local_file_${file.id}`;
-      const localFileData = localStorage.getItem(localFileKey);
-      
-      if (localFileData) {
-        const fileInfo = JSON.parse(localFileData);
-        const fileAge = Date.now() - fileInfo.downloadedAt;
-        const maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days
-        return fileAge < maxAge;
-      }
-      return false;
-    } catch (error) {
-      console.error('Error checking local file:', error);
-      return false;
-    }
-  };
-
-  const downloadFileToLocal = async (file) => {
-    try {
-      const localFileKey = `local_file_${file.id}`;
-      const fileInfo = {
-        id: file.id,
-        name: file.name,
-        url: file.url,
-        downloadedAt: Date.now(),
-        localPath: `/local-files/${file.id}_${file.name}`
-      };
-      
-      localStorage.setItem(localFileKey, JSON.stringify(fileInfo));
-      console.log(`File ${file.name} cached locally`);
-    } catch (error) {
-      console.error('Error downloading file locally:', error);
-    }
-  };
-
-  const getFileUrl = (file) => {
-    const localFileKey = `local_file_${file.id}`;
-    const localFileData = localStorage.getItem(localFileKey);
-    
-    if (localFileData) {
-      const fileInfo = JSON.parse(localFileData);
-      return fileInfo.url;
-    }
-    
-    return file.url;
   };
 
   const handleSendMessage = async (text) => {
@@ -169,7 +118,31 @@ const MobileTabs = () => {
   };
 
   if (!student) {
-    return <div className="flex items-center justify-center h-screen text-white">Loading...</div>;
+    return (
+      <div className={styles.loadingState}>
+        <span className={styles.loadingSpinner}></span>
+        Restoring your session…
+      </div>
+    );
+  }
+
+  // Fullscreen file viewer keeps a running call reachable.
+  if (isFileViewerFullscreen && currentFile) {
+    return (
+      <div className={styles.fullscreenContainer}>
+        <FileViewer
+          file={currentFile}
+          isFullscreen={true}
+          isMobile={true}
+          onClose={() => setIsFileViewerFullscreen(false)}
+        />
+        {targetId && (
+          <div className={styles.floatingCall}>
+            <GlobalCallOverlay />
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -178,25 +151,24 @@ const MobileTabs = () => {
       <div className={`${styles.mobileTab} ${activeTab === 'conference' ? styles.active : ''}`}>
         <div className={styles.panelSection}>
           <h2 className={styles.sectionTitle}>
-             {targetId ? `Call ${callState}` : incomingCall ? 'Ringing' : 'Live Session'}
+            {targetId ? `Call ${callState}` : incomingCall ? 'Incoming call' : 'Live Session'}
           </h2>
-          <div className={styles.mobileContent} style={{ padding: targetId || incomingCall ? '0' : '16px', display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <div className={styles.conferenceAlerts}>
+            <NotificationOptIn />
+          </div>
+          <div className={styles.mobileContent} style={{ padding: targetId || incomingCall ? '0' : '16px', display: 'flex', flexDirection: 'column' }}>
             {targetId ? (
-              <div style={{ flex: 1, position: 'relative', width: '100%', minHeight: '300px' }}>
+              <div className={styles.callSurface}>
                 <GlobalCallOverlay />
               </div>
-            ) : incomingCall ? (
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <CallNotification
-                    call={incomingCall}
-                    onAnswer={handleAnswerCall}
-                    onDecline={handleDeclineCall}
-                    isJoining={callState === 'connecting'}
-                />
-              </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full">
-                {/* Strict Blank State */}
+              <div className={styles.idleSession}>
+                <i className="ri-vidicon-2-line"></i>
+                <p className={styles.idleText}>
+                  {incomingCall
+                    ? 'Answer the call to join your teacher.'
+                    : 'Waiting for your teacher to start a session.'}
+                </p>
               </div>
             )}
           </div>
@@ -225,7 +197,7 @@ const MobileTabs = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Messages Tab */}
       <div className={`${styles.mobileTab} ${activeTab === 'messages' ? styles.active : ''}`}>
         <div className={styles.panelSection}>
@@ -244,13 +216,26 @@ const MobileTabs = () => {
       {/* File Viewer Tab - 4th Tab */}
       <div className={`${styles.mobileTab} ${activeTab === 'fileViewer' ? styles.active : ''}`}>
         <div className={styles.panelSection}>
-          <h2 className={styles.sectionTitle}>
-            {currentFile ? currentFile.name.replace(/\.[^/.]+$/, "") : 'File Viewer'}
-          </h2>
+          <div className={styles.fileViewerHeader}>
+            <h2 className={styles.sectionTitle}>
+              {currentFile ? currentFile.name.replace(/\.[^/.]+$/, "") : 'File Viewer'}
+            </h2>
+            {currentFile && (
+              <button
+                type="button"
+                className={styles.fullscreenButton}
+                onClick={() => setIsFileViewerFullscreen(true)}
+                title="Enter fullscreen"
+                aria-label="Enter fullscreen"
+              >
+                <i className="ri-fullscreen-line"></i>
+              </button>
+            )}
+          </div>
           <div className={styles.mobileContent}>
             {currentFile ? (
-              <FileViewer 
-                file={{...currentFile, url: getFileUrl(currentFile)}} 
+              <FileViewer
+                file={currentFile}
                 isMobile={true}
               />
             ) : (
@@ -262,8 +247,16 @@ const MobileTabs = () => {
           </div>
         </div>
       </div>
-      
-      <FooterTabs 
+
+      <CallDock
+        visible={!!targetId && activeTab !== 'conference'}
+        callState={callState}
+        onReturn={() => setActiveTab('conference')}
+        onEnd={endCurrentCall}
+        isStudent={true}
+      />
+
+      <FooterTabs
         activeTab={activeTab}
         setActiveTab={setActiveTab}
       />

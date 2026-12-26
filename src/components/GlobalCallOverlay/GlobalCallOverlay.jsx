@@ -1,6 +1,29 @@
+// src/components/GlobalCallOverlay/GlobalCallOverlay.jsx
+//
+// The one call surface used by both roles and both layouts (item 2).
+//
+// Teacher: Start Session lives in the panel; once a call exists this overlay
+//          offers mute / camera / Share Screen (only while the call is live) /
+//          End Call.
+// Student: after joining - Mute, Video toggle, Leave. No way to start a call.
+//
+// Layout is responsive (see the CSS module): the remote video keeps its aspect
+// ratio, the local PiP shrinks on phones, the control bar never clips, and the
+// fullscreen mode uses dvh + safe-area insets so portrait <-> landscape
+// rotation never hides the controls.
+
 import React, { useRef, useEffect, useState } from 'react';
 import { useCall } from '../../context/CallContext';
 import styles from './GlobalCallOverlay.module.css';
+
+const STATE_LABELS = {
+  ringing: 'Ringing…',
+  connecting: 'Connecting…',
+  connected: 'Connected',
+  failed: 'Connection failed',
+  disconnected: 'Connection interrupted',
+  ended: 'Call ended',
+};
 
 const GlobalCallOverlay = () => {
     const {
@@ -37,20 +60,25 @@ const GlobalCallOverlay = () => {
         }
     }, [remoteStream]);
 
+    // Close fullscreen with Escape on desktop.
+    useEffect(() => {
+        if (!isFullscreen) return undefined;
+        const onKeyDown = event => { if (event.key === 'Escape') setIsFullscreen(false); };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isFullscreen]);
+
     if (!targetId) return null;
+
+    const isLive = ['connecting', 'connected'].includes(callState) || ['connecting', 'connected'].includes(connectionStatus);
+    const isTeacher = userRole !== 'student';
+    const stateLabel = STATE_LABELS[callState] || (remoteStream ? 'Connected' : 'Waiting for peer…');
+    const isStudent = userRole === 'student';
 
     return (
         <div className={`${styles.overlayContainer} ${isFullscreen ? styles.fullscreen : ''}`}>
-            <button 
-                onClick={() => setIsFullscreen(!isFullscreen)} 
-                className={styles.expandBtn}
-                title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            >
-                {isFullscreen ? '↙️' : '↗️'}
-            </button>
             <div className={styles.callContent}>
-
-                {/* Remote Video (Main) */}
+                {/* Remote video (main) */}
                 <div className={styles.remoteVideoContainer}>
                     <video
                         ref={remoteVideoRef}
@@ -58,12 +86,14 @@ const GlobalCallOverlay = () => {
                         playsInline
                         className={styles.remoteVideo}
                     />
+
                     {!remoteStream && (
                         <div className={styles.statusMessage}>
-                            <p>{callState === 'ringing' ? 'Ringing…' : callState === 'connecting' || connectionStatus === 'connecting' ? 'Connecting…' : callState === 'connected' ? 'Connected' : callState === 'failed' || connectionStatus === 'failed' ? 'Connection failed' : callState === 'disconnected' || connectionStatus === 'disconnected' ? 'Connection interrupted' : 'Waiting for peer…'}</p>
-                            {callState === 'ringing' || callState === 'connecting' ? <div className={styles.spinner}></div> : null}
+                            <p className={styles.statusText}>{stateLabel}</p>
+                            {['ringing', 'connecting'].includes(callState) && <div className={styles.spinner}></div>}
                         </div>
                     )}
+
                     {remoteStream && (!remoteMediaState.audioEnabled || !remoteMediaState.videoEnabled) && (
                         <div className={styles.remoteMediaStatus}>
                             {!remoteMediaState.audioEnabled && <span>Peer muted</span>}
@@ -72,7 +102,7 @@ const GlobalCallOverlay = () => {
                     )}
                 </div>
 
-                {/* Local Video (PiP) */}
+                {/* Local video (PiP) */}
                 <div className={styles.localVideoContainer}>
                     <video
                         ref={localVideoRef}
@@ -83,43 +113,65 @@ const GlobalCallOverlay = () => {
                     />
                 </div>
 
-                {/* Controls Bar */}
+                {/* Top bar: call state + fullscreen */}
+                <div className={styles.topBar}>
+                    <span className={`${styles.stateBadge} ${isLive ? styles.stateBadgeLive : ''}`}>
+                        <span className={styles.stateDot}></span>
+                        {stateLabel}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setIsFullscreen(value => !value)}
+                        className={styles.expandBtn}
+                        title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    >
+                        {isFullscreen ? '↙' : '↗'}
+                    </button>
+                </div>
+
+                {/* Controls bar */}
                 <div className={styles.controlsBar}>
                     <button
+                        type="button"
                         onClick={toggleAudio}
                         className={`${styles.controlBtn} ${!isAudioEnabled ? styles.disabled : ''}`}
-                        title={isAudioEnabled ? "Mute" : "Unmute"}
-                        aria-label={isAudioEnabled ? "Mute microphone" : "Unmute microphone"}
+                        title={isAudioEnabled ? 'Mute' : 'Unmute'}
+                        aria-label={isAudioEnabled ? 'Mute microphone' : 'Unmute microphone'}
                         disabled={!localStream}
                     >
                         {isAudioEnabled ? '🎤' : '🔇'}
                     </button>
 
                     <button
+                        type="button"
                         onClick={toggleVideo}
                         className={`${styles.controlBtn} ${!isVideoEnabled ? styles.disabled : ''}`}
-                        title={isVideoEnabled ? "Turn Off Video" : "Turn On Video"}
-                        aria-label={isVideoEnabled ? "Turn video off" : "Turn video on"}
+                        title={isVideoEnabled ? 'Turn Off Video' : 'Turn On Video'}
+                        aria-label={isVideoEnabled ? 'Turn video off' : 'Turn video on'}
                         disabled={!localStream}
                     >
                         {isVideoEnabled ? '📷' : '📷🚫'}
                     </button>
 
-                    {userRole !== 'student' && (
+                    {isTeacher && isLive && (
                         <button
+                            type="button"
                             onClick={isScreenSharing ? stopScreenShare : startScreenShare}
                             className={`${styles.controlBtn} ${isScreenSharing ? styles.active : ''}`}
-                            title="Share Screen"
+                            title={isScreenSharing ? 'Stop screen share' : 'Share screen'}
+                            aria-label={isScreenSharing ? 'Stop screen share' : 'Share screen'}
                         >
-                            {isScreenSharing ? 'Stop Share' : '🖥️'}
+                            {isScreenSharing ? '⏹' : '🖥️'}
                         </button>
                     )}
 
                     <button
+                        type="button"
                         onClick={endCurrentCall}
                         className={`${styles.controlBtn} ${styles.endCallBtn}`}
-                        title={userRole === 'student' ? 'Leave call' : 'End call'}
-                        aria-label={userRole === 'student' ? 'Leave call' : 'End call'}
+                        title={isStudent ? 'Leave call' : 'End call'}
+                        aria-label={isStudent ? 'Leave call' : 'End call'}
                     >
                         📞
                     </button>

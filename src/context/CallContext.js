@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { auth } from '../firebase';
 import { useWebRTC } from '../hooks/useWebRTC';
 import { socketService } from '../services/socketService';
+
+// How often the client checks that the signaling socket is still authenticated.
+// A sleeping Render instance or a flaky mobile network drops the socket; the
+// client re-auths with the persisted Firebase ID token without a new login.
+const RECONNECT_CHECK_INTERVAL_MS = 20000;
 
 const CallContext = createContext();
 export const useCall = () => useContext(CallContext);
@@ -102,6 +108,36 @@ export const CallProvider = ({ children }) => {
             console.error('[CALL] Signaling authentication/connection failed:', error.message);
         }
     }, [updateDebug]);
+
+    // Session / connection resilience (item 3). After a reload, a lost network
+    // or a Render cold start the client silently re-authenticates the signaling
+    // socket with the persisted Firebase ID token - no login screen involved.
+    // Existing socket behaviour (events, room state, Join handshake) is untouched.
+    useEffect(() => {
+        let cancelled = false;
+        const ensureConnection = async () => {
+            if (cancelled) return;
+            if (!auth?.currentUser) return;
+            const socket = socketService.getInstance?.();
+            if (socket?.connected) return;
+            // `active` means Socket.IO is already retrying on its own.
+            if (socket?.active) return;
+            await initializeSocket();
+        };
+        ensureConnection();
+        const interval = setInterval(ensureConnection, RECONNECT_CHECK_INTERVAL_MS);
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') ensureConnection();
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('online', ensureConnection);
+        return () => {
+            cancelled = true;
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            window.removeEventListener('online', ensureConnection);
+        };
+    }, [initializeSocket]);
 
     const initiateCall = useCallback((studentId) => {
         if (userRole !== 'teacher') {

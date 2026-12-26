@@ -11,6 +11,7 @@ import FileViewer from '../FileViewer/FileViewer';
 import { presenceService } from '../../../../services/presenceService';
 import { useCall } from '../../../../context/CallContext'; // Import useCall
 import GlobalCallOverlay from '../../../../components/GlobalCallOverlay/GlobalCallOverlay';
+import NotificationOptIn from '../../../../components/NotificationOptIn/NotificationOptIn';
 import styles from './DesktopLayout.module.css';
 
 const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
@@ -236,6 +237,12 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
           isFullscreen={true}
           onClose={handleCloseFileViewer}
         />
+        {/* A running call stays reachable above the fullscreen viewer. */}
+        {targetId && (
+          <div className={styles.floatingCall}>
+            <GlobalCallOverlay />
+          </div>
+        )}
       </div>
     );
   }
@@ -270,16 +277,19 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
       <div className={styles.liveSessionSection}>
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>Live Session</h2>
-          <div className={styles.panelSubtitle}>
-            {targetId ? `Call ${callState}` : 'Ready to start'}
+          <div className={styles.panelHeaderRight}>
+            <NotificationOptIn />
+            <div className={styles.panelSubtitle}>
+              {targetId ? `Call ${callState}` : 'Ready to start'}
+            </div>
           </div>
         </div>
-        <div className={styles.panelContent} style={{ padding: targetId ? '0' : '20px', height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className={styles.panelContent} style={{ padding: targetId ? '0' : '20px', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           {targetId ? (
-            <div style={{ flex: 1, position: 'relative', width: '100%' }}>
+            <div className={styles.callSurface}>
               <GlobalCallOverlay />
             </div>
-          ) : userRole === 'teacher' ? (
+          ) : userRole !== 'student' ? (
             <div className={styles.sessionControls}>
               <button
                 className={`${styles.sessionButton} ${mainSelectedStudent
@@ -291,6 +301,11 @@ const DesktopLayout = ({ selectedStudents, onStudentSelect }) => {
               >
                 Start Session
               </button>
+              <p className={styles.sessionHint}>
+                {mainSelectedStudent
+                  ? 'Start a call with the selected student.'
+                  : 'Select a student to start a session.'}
+              </p>
             </div>
           ) : null}
         </div>

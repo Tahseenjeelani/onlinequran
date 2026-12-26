@@ -2,12 +2,14 @@
   padding-top: 50px;
   padding-bottom: 40px;
   height: 100vh;
+  height: 100dvh; /* mobile browsers: excludes the collapsing URL bar */
   overflow: hidden;
 }
 
 .mobileTab {
   display: none;
   height: calc(100vh - 90px);
+  height: calc(100dvh - 90px);
   padding: 0;
   overflow: hidden;
 }
@@ -58,9 +60,26 @@
 
 /* Conference Tab */
 .conferenceContent {
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   padding: 0;
+  min-height: 0;
+}
+
+.conferenceAlerts {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 12px 4px 12px;
+  flex-shrink: 0;
+}
+
+/* Bounded box for the shared call overlay - never taller than the tab. */
+.callSurface {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  display: flex;
 }
 
 .conferenceContainer {
@@ -290,6 +309,7 @@
   
   .mobileTab {
     height: calc(100vh - 85px);
+    height: calc(100dvh - 85px);
   }
 
   .filesGrid {
@@ -341,4 +361,26 @@
 .mobileMessagesContainer,
 .filesContent {
   overflow-y: auto;
+}
+/* Floating call surface used when the fullscreen file viewer owns the screen.
+   Keeps mute/camera/share/leave reachable instead of hiding the call. */
+.floatingCall {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: min(360px, 46vw);
+  height: min(240px, 32vh);
+  z-index: 1100;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 767px) {
+  .floatingCall {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    height: min(210px, 34vh);
+  }
 }

@@ -10,6 +10,8 @@ import FileViewer from '../FileViewer/FileViewer';
 import FooterTabs from './FooterTabs';
 import { useCall } from '../../../../context/CallContext';
 import GlobalCallOverlay from '../../../../components/GlobalCallOverlay/GlobalCallOverlay';
+import NotificationOptIn from '../../../../components/NotificationOptIn/NotificationOptIn';
+import CallDock from '../../../../components/CallDock/CallDock';
 import styles from './MobileTabs.module.css';
 
 const MobileTabs = () => {
@@ -25,6 +27,12 @@ const MobileTabs = () => {
   const [isFileViewerFullscreen, setIsFileViewerFullscreen] = useState(false);
 
   const { initiateCall, endCurrentCall, targetId, initializeSocket, callState, userRole } = useCall();
+
+  // A running call always keeps the Meeting tab on screen; the dock below lets
+  // the teacher hop to messages/files and come straight back.
+  useEffect(() => {
+    if (targetId) setActiveTab('conference');
+  }, [targetId]);
 
   // Load students and files
   useEffect(() => {
@@ -135,6 +143,12 @@ const MobileTabs = () => {
           }}
           isMobile={true}
         />
+        {/* A running call stays reachable above the fullscreen viewer. */}
+        {targetId && (
+          <div className={styles.floatingCall}>
+            <GlobalCallOverlay />
+          </div>
+        )}
       </div>
     );
   }
@@ -309,15 +323,22 @@ const MobileTabs = () => {
           'Live Session',
           sessionStudent ? `${students.find(s => s.id === sessionStudent)?.name}${targetId ? ` (${callState})` : ''}` : null
         )}
-        <div className={`${styles.mobileContent} ${styles.conferenceContent}`} style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: targetId ? 0 : '16px' }}>
+        <div className={styles.conferenceAlerts}>
+          <NotificationOptIn />
+        </div>
+        <div className={`${styles.mobileContent} ${styles.conferenceContent}`} style={{ padding: targetId ? 0 : '16px' }}>
           {targetId ? (
-            <div style={{ flex: 1, position: 'relative', width: '100%', minHeight: '300px' }}>
+            <div className={styles.callSurface}>
               <GlobalCallOverlay />
             </div>
           ) : (
             <div className={styles.conferenceContainer}>
-              <p className={styles.conferenceText}>Ready to start</p>
-              {userRole === 'teacher' && (
+              <p className={styles.conferenceText}>
+                {mainSelectedStudent
+                  ? 'Ready to start'
+                  : 'Select a student on the Students tab to start a session'}
+              </p>
+              {userRole !== 'student' && (
                 <div className={styles.conferenceButtonContainer}>
                   <button
                     className={`${styles.conferenceButton} ${mainSelectedStudent ? styles.startSession : styles.disabledSession}`}
@@ -422,6 +443,13 @@ const MobileTabs = () => {
         </div>
       )}
       
+      <CallDock
+        visible={!!targetId && activeTab !== 'conference'}
+        callState={callState}
+        onReturn={() => setActiveTab('conference')}
+        onEnd={endCurrentCall}
+      />
+
       <FooterTabs 
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 

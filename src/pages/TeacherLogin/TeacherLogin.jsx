@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, db } from '../../firebase';
+import { resolveRestoreRoute } from '../../context/SessionContext';
 import Header from '../../components/Header/Header';
 import LoginForm from '../../components/LoginForm/LoginForm';
 import styles from './TeacherLogin.module.css';
@@ -16,7 +17,11 @@ const TeacherLogin = () => {
     if (!user) return;
     try {
       const userRecord = await getDoc(doc(db, 'users', user.uid));
-      if (userRecord.exists() && userRecord.get('role') === 'teacher') navigate('/teacher-landing');
+      // Already signed in (persisted session): skip the login screen entirely and
+      // go back to the panel the teacher used last.
+      if (userRecord.exists() && userRecord.get('role') === 'teacher') {
+        navigate(resolveRestoreRoute('teacher'), { replace: true });
+      }
     } catch (authError) {
       console.error('[AUTH] Unable to load teacher role:', authError);
     }

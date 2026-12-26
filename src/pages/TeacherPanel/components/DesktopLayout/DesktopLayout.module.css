@@ -37,6 +37,7 @@
 
 /* Live Session Section - Left Column Bottom (40% height × 25% width) */
 .liveSessionSection {
+  position: relative;
   grid-column: 3;
   grid-row: 2;  
   background: rgba(0, 0, 0, 0.4);
@@ -312,12 +313,45 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(0, 0, 0, 0.3);
 }
+/* Start Session block: flows inside the panel instead of floating over the
+   viewport (the old absolute positioning escaped the grid cell). */
 .sessionControls {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
   z-index: 10;
+}
+
+.sessionHint {
+  margin: 0;
+  font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+}
+
+/* Wrapper for the call surface so the overlay always gets a bounded box. */
+.callSurface {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+}
+
+.panelHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panelHeaderRight .panelSubtitle {
+  max-width: 120px;
 }
 
 .sessionButton {
@@ -343,4 +377,26 @@
   background-color: #6B7280;
   color: white;
   cursor: not-allowed;
+}
+/* Floating call surface used when the fullscreen file viewer owns the screen.
+   Keeps mute/camera/share/leave reachable instead of hiding the call. */
+.floatingCall {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: min(360px, 46vw);
+  height: min(240px, 32vh);
+  z-index: 1100;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 767px) {
+  .floatingCall {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    height: min(210px, 34vh);
+  }
 }

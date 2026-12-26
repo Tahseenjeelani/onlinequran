@@ -1,64 +1,184 @@
+/* Fixed, full-screen incoming-call sheet.
+   z-index sits above the header (50), the mobile tab bar (1000) and the
+   fullscreen file viewer (1000), but below the fullscreen call overlay (9999). */
+
 .notificationOverlay {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: transparent;
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+  overflow-y: auto;
 }
 
 .notification {
-  background: white;
-  border-radius: 12px;
-  padding: 24px;
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px 18px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   text-align: center;
-  max-width: 300px;
-  width: 90%;
+  box-sizing: border-box;
+}
+
+.ringingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #047857;
+  background: #ecfdf5;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 10px;
+}
+
+.ringingDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: ripple 1.1s ease-in-out infinite;
+}
+
+@keyframes ripple {
+  0%, 100% { transform: scale(0.85); opacity: 0.55; }
+  50% { transform: scale(1.35); opacity: 1; }
 }
 
 .notificationIcon {
-  font-size: 48px;
-  margin-bottom: 16px;
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 10px;
+  animation: wobble 1.6s ease-in-out infinite;
 }
 
-.notificationContent h3 {
-  margin: 0 0 8px 0;
-  color: #333;
+@keyframes wobble {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  70% { transform: rotate(-12deg); }
+  80% { transform: rotate(10deg); }
+  90% { transform: rotate(-6deg); }
 }
 
-.notificationContent p {
-  margin: 0 0 20px 0;
-  color: #666;
+.title {
+  margin: 0 0 4px 0;
+  font-size: 1.15rem;
+  color: #111827;
+}
+
+.subtitle {
+  margin: 0 0 14px 0;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.soundHint {
+  display: inline-block;
+  border: 1px dashed #d1d5db;
+  background: #f9fafb;
+  color: #374151;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.soundHint:hover {
+  background: #f3f4f6;
 }
 
 .notificationActions {
   display: flex;
-  gap: 12px;
-  justify-content: center;
+  gap: 10px;
+  justify-content: stretch;
+}
+
+.answerButton,
+.declineButton {
+  flex: 1 1 0;
+  min-height: 52px;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .answerButton {
-  background: #10B981;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
+  background: #10b981;
 }
 
-.answerButton:disabled {
+.answerButton:hover:not(:disabled) {
+  background: #059669;
+}
+
+.declineButton {
+  background: #ef4444;
+}
+
+.declineButton:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+.answerButton:disabled,
+.declineButton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.declineButton {
-  background: #EF4444;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
+/* Phones: keep the sheet compact but the buttons large. */
+@media (max-width: 414px) {
+  .notification {
+    max-width: 100%;
+    padding: 16px 14px 14px;
+  }
+
+  .notificationIcon {
+    font-size: 38px;
+  }
+
+  .title {
+    font-size: 1.05rem;
+  }
+}
+
+/* Short landscape phones: stack less, shrink the icon, keep buttons reachable. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .notificationOverlay {
+    align-items: center;
+    padding: 8px 12px;
+  }
+
+  .notification {
+    max-width: 380px;
+    padding: 12px 14px;
+  }
+
+  .notificationIcon {
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    margin-bottom: 8px;
+  }
+
+  .answerButton,
+  .declineButton {
+    min-height: 46px;
+  }
 }

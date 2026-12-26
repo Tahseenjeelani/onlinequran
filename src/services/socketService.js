@@ -15,7 +15,13 @@ class SocketService {
         if (this.socket?.connected) return this.socket;
         if (this.connecting) return this.connecting;
         this.connecting = (async () => {
-            const user = getAuth(app).currentUser;
+            // Firebase restores the persisted session asynchronously right after
+            // a reload. Wait for that first, otherwise a reload (or a memory
+            // wake-up) looks like "no user" for a few hundred milliseconds and
+            // the socket never authenticates.
+            const auth = getAuth(app);
+            if (typeof auth.authStateReady === 'function') await auth.authStateReady();
+            const user = auth.currentUser;
             if (!user) throw new Error('Sign in with Firebase Authentication before starting or joining calls.');
             await user.getIdToken();
             const resolveAuth = async callback => {

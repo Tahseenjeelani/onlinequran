@@ -7,43 +7,50 @@ import MessageInput from '../MessageInput/MessageInput';
 import StudentFileItem from '../StudentFileItem/StudentFileItem';
 import MessageHistory from '../MessageHistory/MessageHistory';
 import FileViewer from '../FileViewer/FileViewer';
-import CallNotification from '../../../../components/CallNotification/CallNotification';
-import { callService } from '../../../../services/callService';
-import { notificationService } from '../../../../services/notificationService';
 import { presenceService } from '../../../../services/presenceService';
-import { useCall } from '../../../../context/CallContext'; // Import useCall
+import { useCall } from '../../../../context/CallContext';
+import { readStoredStudent, useSession } from '../../../../context/SessionContext';
 import GlobalCallOverlay from '../../../../components/GlobalCallOverlay/GlobalCallOverlay';
+import NotificationOptIn from '../../../../components/NotificationOptIn/NotificationOptIn';
 import styles from './DesktopLayout.module.css';
 
 const DesktopLayout = () => {
   const navigate = useNavigate();
-  const [student, setStudent] = useState(null);
+  const session = useSession();
+  const [student, setStudent] = useState(() => readStoredStudent());
   const [files, setFiles] = useState([]);
   const [messages, setMessages] = useState([]);
   const [currentFile, setCurrentFile] = useState(null);
   const [isFileViewerFullscreen, setIsFileViewerFullscreen] = useState(false);
 
-  // Global Call Context
-  const { incomingCall, answerIncomingCall, declineIncomingCall, targetId, initializeSocket, callState } = useCall();
+  // Global Call Context - the incoming-call sheet itself is rendered once by
+  // StudentPanel (so it also shows while another tab is open).
+  const { targetId, initializeSocket, callState } = useCall();
 
+  // Session persistence (item 3): the persisted Firebase user restores the
+  // student profile, so a reload never bounces back to the login screen.
   useEffect(() => {
-    const currentStudent = JSON.parse(localStorage.getItem('currentStudent'));
-    if (!currentStudent) {
-      navigate('/student-login');
+    if (student) return;
+    if (session.status === 'authenticated' && session.student) {
+      setStudent(session.student);
       return;
     }
-    setStudent(currentStudent);
+    if (session.status === 'unauthenticated') navigate('/student-login', { replace: true });
+  }, [session, student, navigate]);
+
+  useEffect(() => {
+    if (!student) return undefined;
 
     // Update online status
-    presenceService.updateStudentStatus(currentStudent.id, 'online');
-    
+    presenceService.updateStudentStatus(student.id, 'online');
+
     // Register socket globally
     initializeSocket();
 
     // Load files shared with this student
     const filesQuery = query(
       collection(db, 'files'),
-      where('sharedWith', 'array-contains', currentStudent.id)
+      where('sharedWith', 'array-contains', student.id)
     );
 
     const unsubscribeFiles = onSnapshot(filesQuery, (snapshot) => {
@@ -55,7 +62,7 @@ const DesktopLayout = () => {
     });
 
     // Load messages for this student
-    const conversationId = `teacher_${currentStudent.id}`;
+    const conversationId = `teacher_${student.id}`;
     const messagesQuery = query(
       collection(db, 'messages'),
       where('conversationId', '==', conversationId),
@@ -75,23 +82,9 @@ const DesktopLayout = () => {
       unsubscribeFiles();
       unsubscribeMessages();
       // Update offline status when leaving
-      if (currentStudent) {
-        presenceService.updateStudentStatus(currentStudent.id, 'offline');
-      }
+      presenceService.updateStudentStatus(student.id, 'offline');
     };
-  }, [navigate, initializeSocket]);
-
-  const handleAnswerCall = async () => {
-    if (incomingCall) {
-      await answerIncomingCall();
-    }
-  };
-
-  const handleDeclineCall = async () => {
-    if (incomingCall) {
-      declineIncomingCall();
-    }
-  };
+  }, [student, initializeSocket]);
 
   const handleFileClick = (file) => {
     setCurrentFile(file);
@@ -127,31 +120,42 @@ const DesktopLayout = () => {
   };
 
   if (!student) {
-    return <div>Loading...</div>;
+    return (
+      <div className={styles.loadingState}>
+        <span className={styles.loadingSpinner}></span>
+        Restoring your session…
+      </div>
+    );
   }
 
   return (
     <div className={`${styles.desktopLayout} ${isFileViewerFullscreen ? styles.fullscreen : ''}`}>
+      {/* In a call, a fullscreen file viewer must not hide the call controls. */}
+      {targetId && isFileViewerFullscreen && (
+        <div className={styles.floatingCall}>
+          <GlobalCallOverlay />
+        </div>
+      )}
       <div className={styles.liveSession}>
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>Live Session</h2>
-          <div className={styles.panelSubtitle}>
-            {targetId ? `Call ${callState}` : incomingCall ? 'Ringing' : ''}
+          <div className={styles.panelHeaderRight}>
+            <NotificationOptIn />
+            <div className={styles.panelSubtitle}>
+              {targetId ? `Call ${callState}` : ''}
+            </div>
           </div>
         </div>
-        <div className={styles.panelContent} style={{ padding: targetId || incomingCall ? '0' : '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: (targetId || incomingCall) ? 'transparent' : 'transparent' }}>
+        <div className={styles.panelContent} style={{ padding: targetId ? '0' : '20px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           {targetId ? (
-            <div style={{ flex: 1, position: 'relative', width: '100%' }}>
+            <div className={styles.callSurface}>
               <GlobalCallOverlay />
             </div>
-          ) : incomingCall ? (
-            <CallNotification
-              call={incomingCall}
-              onAnswer={handleAnswerCall}
-              onDecline={handleDeclineCall}
-              isJoining={callState === 'connecting'}
-            />
-          ) : null}
+          ) : (
+            <div className={styles.idleSession}>
+              <p className={styles.idleText}>Waiting for your teacher to start a session.</p>
+            </div>
+          )}
         </div>
       </div>
 

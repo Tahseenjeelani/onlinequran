@@ -11,11 +11,23 @@ import StudentPanel from './pages/StudentPanel/StudentPanel';
 import StudentManagement from './pages/StudentManagement/StudentManagement';
 import FileManagement from './pages/FileManagement/FileManagement';
 
+import { SessionProvider } from './context/SessionContext';
 import { CallProvider } from './context/CallContext';
-import GlobalCallOverlay from './components/GlobalCallOverlay/GlobalCallOverlay';
-import CallDebugLog from './components/CallDebugLog/CallDebugLog';
+import SessionRedirect from './components/SessionRedirect/SessionRedirect';
+import BackgroundNotificationBridge from './components/BackgroundNotificationBridge/BackgroundNotificationBridge';
+import useKeepAlive from './hooks/useKeepAlive';
+import messagingService from './services/messagingService';
 
 function App() {
+  // Keeps the Render signaling instance warm while the app is open (5 min ping).
+  useKeepAlive();
+
+  // Register the FCM service worker early (no permission prompt here - that is
+  // a user gesture inside the call panel) and attach the foreground handler.
+  useEffect(() => {
+    messagingService.initializeMessaging();
+  }, []);
+
   // Initialize preloaded files in localStorage
   useEffect(() => {
     const preloadedFiles = [
@@ -29,25 +41,29 @@ function App() {
 
     // Store in localStorage for easy access
     localStorage.setItem('preloaded_files', JSON.stringify(preloadedFiles));
-    console.log('Preloaded files initialized:', preloadedFiles.length);
   }, []);
 
   return (
-    <CallProvider>
-      <CallDebugLog />
-      <Router>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/student-login" element={<StudentLogin />} />
-          <Route path="/teacher-login" element={<TeacherLogin />} />
-          <Route path="/teacher-landing" element={<TeacherLanding />} />
-          <Route path="/teacher-panel" element={<TeacherPanel />} />
-          <Route path="/student-panel" element={<StudentPanel />} />
-          <Route path="/student-management" element={<StudentManagement />} />
-          <Route path="/file-management" element={<FileManagement />} />
-        </Routes>
-      </Router>
-    </CallProvider>
+    <SessionProvider>
+      <CallProvider>
+        <Router>
+          {/* Restores the last panel for a persisted session (no login screen). */}
+          <SessionRedirect />
+          {/* System notifications for calls/messages while the tab is hidden. */}
+          <BackgroundNotificationBridge />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/student-login" element={<StudentLogin />} />
+            <Route path="/teacher-login" element={<TeacherLogin />} />
+            <Route path="/teacher-landing" element={<TeacherLanding />} />
+            <Route path="/teacher-panel" element={<TeacherPanel />} />
+            <Route path="/student-panel" element={<StudentPanel />} />
+            <Route path="/student-management" element={<StudentManagement />} />
+            <Route path="/file-management" element={<FileManagement />} />
+          </Routes>
+        </Router>
+      </CallProvider>
+    </SessionProvider>
   );
 }
 

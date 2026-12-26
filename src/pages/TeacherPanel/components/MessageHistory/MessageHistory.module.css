@@ -36,6 +36,7 @@
 
 .message {
   max-width: 85%;
+  min-width: 0;
   border-radius: 12px;
   position: relative;
   line-height: 1.2;
@@ -98,6 +99,8 @@
   font-size: 13px;
   flex: 1;
   word-wrap: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   line-height: 1.3;
 }
 

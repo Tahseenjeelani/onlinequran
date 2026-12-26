@@ -8,6 +8,7 @@ const FooterTabs = ({ activeTab, setActiveTab }) => {
         <button
           className={`${styles.tabButton} ${activeTab === 'conference' ? styles.active : ''}`}
           onClick={() => setActiveTab('conference')}
+          aria-current={activeTab === 'conference' ? 'page' : undefined}
         >
           <i className="ri-video-line"></i>
           <span>Meeting</span>
@@ -15,6 +16,7 @@ const FooterTabs = ({ activeTab, setActiveTab }) => {
         <button
           className={`${styles.tabButton} ${activeTab === 'files' ? styles.active : ''}`}
           onClick={() => setActiveTab('files')}
+          aria-current={activeTab === 'files' ? 'page' : undefined}
         >
           <i className="ri-file-line"></i>
           <span>Files</span>
@@ -22,6 +24,7 @@ const FooterTabs = ({ activeTab, setActiveTab }) => {
         <button
           className={`${styles.tabButton} ${activeTab === 'messages' ? styles.active : ''}`}
           onClick={() => setActiveTab('messages')}
+          aria-current={activeTab === 'messages' ? 'page' : undefined}
         >
           <i className="ri-message-line"></i>
           <span>Messages</span>
@@ -29,6 +32,7 @@ const FooterTabs = ({ activeTab, setActiveTab }) => {
         <button
           className={`${styles.tabButton} ${activeTab === 'fileViewer' ? styles.active : ''}`}
           onClick={() => setActiveTab('fileViewer')}
+          aria-current={activeTab === 'fileViewer' ? 'page' : undefined}
         >
           <i className="ri-eye-line"></i>
           <span>Viewer</span>

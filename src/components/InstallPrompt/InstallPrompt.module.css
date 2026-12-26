@@ -1,0 +1,93 @@
+/* Small, non-intrusive install affordance for the global header. */
+.installButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  background: rgba(212, 175, 55, 0.18);
+  color: #f6e3a1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  touch-action: manipulation;
+}
+
+.installButton:hover {
+  background: rgba(212, 175, 55, 0.3);
+}
+
+.installButton:active {
+  transform: scale(0.97);
+}
+
+.installLabel {
+  white-space: nowrap;
+}
+
+/* One-time iOS hint: sits under the fixed header, dismissible. */
+.iosHint {
+  position: fixed;
+  top: calc(60px + var(--safe-top, 0px));
+  left: 8px;
+  right: 8px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(11, 61, 58, 0.96);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #f4f7f6;
+  font-size: 0.72rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.iosIcon {
+  flex-shrink: 0;
+}
+
+.iosText {
+  flex: 1;
+  min-width: 0;
+}
+
+.iosDismiss {
+  flex-shrink: 0;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.iosDismiss:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Mobile: icon-only button keeps the narrow header tidy, 44px touch target. */
+@media (max-width: 480px) {
+  .installButton {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    font-size: 1rem;
+  }
+
+  .installLabel {
+    display: none;
+  }
+
+  .iosHint {
+    top: calc(56px + var(--safe-top, 0px));
+    font-size: 0.68rem;
+  }
+}

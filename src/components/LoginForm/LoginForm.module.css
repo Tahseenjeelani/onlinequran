@@ -10,6 +10,7 @@
 
 .formInput {
   width: 100%;
+  min-height: 48px;
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
   background-color: rgba(255, 255, 255, 0.2);
@@ -26,4 +27,17 @@
 
 .formInput::placeholder {
   color: rgba(255, 255, 255, 0.5);
+}
+/* Submit button: comfortable 48px touch target at every size. */
+.submitButton {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+/* Phones: less inset so the card does not touch the screen edges. */
+@media (max-width: 480px) {
+  .loginForm {
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+  }
 }

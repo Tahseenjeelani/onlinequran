@@ -59,7 +59,7 @@
 .fileName {
   color: white;
   font-weight: 400;
-  font-size: 0.5rem;
+  font-size: 0.72rem;
   line-height: 1.2;
   word-wrap: break-word;
   overflow-wrap: break-word;
@@ -69,4 +69,21 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin: 0;
+}
+/* Phones: larger tap area + readable label. */
+@media (max-width: 767px) {
+  .fileItem {
+    min-height: 56px;
+    padding: 8px 10px;
+  }
+
+  .fileIcon {
+    min-width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+  }
+
+  .fileName {
+    font-size: 0.85rem;
+  }
 }

@@ -58,8 +58,8 @@ const handleBackgroundMessage = payload => {
 
   return self.registration.showNotification(title, {
     body,
-    icon: data.icon || '/logo192.png',
-    badge: '/logo192.png',
+    icon: data.icon || '/icons/icon-192.png',
+    badge: '/icons/favicon-32.png',
     tag: data.tag || (isCall ? 'incoming-call' : 'new-message'),
     renotify: true,
     requireInteraction: isCall,

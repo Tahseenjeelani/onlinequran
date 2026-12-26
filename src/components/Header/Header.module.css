@@ -2,4 +2,33 @@
   background-color: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
   border-bottom: 5px solid rgba(255, 255, 255, 0.1);
+  /* Keep the logo clear of the iPhone status bar / notch when launched
+     standalone (viewport-fit=cover). 0px everywhere else. */
+  padding-top: var(--safe-top, 0px);
+  box-sizing: border-box;
+}
+
+.headerInner {
+  min-height: 50px;
+  position: relative;
+}
+
+/* 44px touch target for the back arrow without moving the logo. */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.backLink:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.rightSlot {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: flex-end;
 }

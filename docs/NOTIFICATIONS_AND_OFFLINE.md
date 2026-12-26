@@ -175,11 +175,23 @@ sheet with its local ringtone remains the fallback.
 
 ## Service worker scope (important)
 
-The app previously shipped an unregistered CRA workbox worker
-(`src/service-worker.js`). Two workers cannot share the `/` scope, and FCM needs
-the root scope, so **`public/firebase-messaging-sw.js` is the only registered
-service worker**. It also owns the offline sound cache. Do not register
-`service-worker.js` as well.
+Two workers are registered, on **two different scopes** — two workers can never
+share one scope:
+
+| Worker | Registered from | Scope | Owns |
+| --- | --- | --- | --- |
+| `src/service-worker.js` → `/service-worker.js` | `src/index.js` → `serviceWorkerRegistration.register()` (production builds only) | `/` | App shell + static assets: precached HTML/JS/CSS, same-origin images and `/sounds/`, `/manifest.webmanifest`, plus the static CDN assets the shell needs offline (Tailwind runtime, Remixicon, Google Fonts). **Never** caches Socket.IO/signaling, Firebase Auth, Firestore or Storage — `isCacheableRequest()` in the worker is a hard guard, on top of the explicit routes. |
+| `public/firebase-messaging-sw.js` | `src/services/messagingService.js` → `registerMessagingServiceWorker()` | `/firebase-cloud-messaging-push-scope` | FCM background messages, notification clicks, offline sound cache. |
+
+Because the app-shell worker owns `/`, it is the worker that puts the page in
+the *controlled* state Chrome requires for installability. The FCM worker is
+passed to `getToken({ serviceWorkerRegistration })` explicitly (that is the
+scope/registration pattern recommended by the Firebase docs), so push keeps
+working exactly as before.
+
+`firebase.json` sends `Service-Worker-Allowed: /` and `Cache-Control: no-cache`
+for both worker files, and `Content-Type: application/manifest+json` for the
+manifest.
 
 ---
 
@@ -195,3 +207,10 @@ service worker**. It also owns the offline sound cache. Do not register
 | f | Shared file opens offline | Open a shared file once while online (badge changes to "Saved offline"), go offline (DevTools Offline), open it again: it renders from IndexedDB with no network request. |
 | g | Messaging / file sharing unchanged | Send teacher→student and student→teacher messages, share/unshare a file, verify realtime updates still work. |
 | h | No debug panel | In idle, ringing, connecting, connected and ended states: no black "WebRTC Debug" box, no status overlay other than the intended call state badge. |
+| i | Installability | Deploy to Firebase Hosting over HTTPS, open in Chrome/Edge → Application → Manifest: name, short_name, 192/512/maskable icons and `start_url: /` are detected with no errors; DevTools shows *"Page is controlled by a service worker"* (`/service-worker.js`, scope `/`); the install icon appears in the address bar. |
+| j | Install prompt | Fresh profile, no install banner/button until the browser fires `beforeinstallprompt`; then a small "Install" button (icon only on phones) appears in the header. Clicking it opens the native install dialog; after installing it disappears and does not come back. |
+| k | No offline caching of live data | With the app open, DevTools → Network → Offline: Socket.IO reconnects/errors gracefully, Firebase calls fail as before, and no `googleapis.com`/`onrender.com` response is served from a cache (check Application → Cache Storage). |
+| l | Offline launch | Load the app once online, then go offline and reload: the shell + login screen render (fonts/Tailwind served from cache), and the service worker is still controlling the page. |
+| m | iOS hint | In Mobile Safari (not installed), the "Share → Add to Home Screen" hint appears once and stays dismissed after reload. Installed on iOS 16.4+, it does not appear. |
+| n | Standalone layout | Launch the installed app on a device with a notch/gesture bar: the header logo, back arrow, panel tab bars and message input are not under the status bar or home indicator, and there is no clipped control or horizontal scroll. |
+

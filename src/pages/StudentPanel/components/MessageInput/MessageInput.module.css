@@ -7,6 +7,7 @@
 .messageInputContainer.mobile {
   position: absolute;
   bottom: 0;
+  left: 10px;
   width: calc(100% - 20px);
 }
 
@@ -17,7 +18,8 @@
   background-color: rgba(0, 0, 0, 0.3);
   color: white;
   border: none;
-  font-size: 0.6rem;
+  font-size: 0.8rem;
+  min-height: 44px;
   margin-bottom: 5px;
 }
 
@@ -30,6 +32,8 @@
 .sendButton {
   background-color: rgba(212, 175, 55, 0.5);
   color: white;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 1rem;
   border: none;
   border-radius: 0 0.25rem 0.25rem 0;
@@ -41,4 +45,10 @@
 
 .sendButton:hover {
   background-color: rgba(212, 175, 55, 0.7);
+}
+/* Phones: 16px keeps iOS from zooming the page when the composer is focused. */
+@media (max-width: 767px) {
+  .messageInput {
+    font-size: 16px;
+  }
 }

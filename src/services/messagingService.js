@@ -21,6 +21,12 @@ import { app } from '../firebase';
 
 const SERVICE_WORKER_URL = '/firebase-messaging-sw.js';
 
+// The app-shell worker (src/service-worker.js -> /service-worker.js) owns the
+// "/" scope, and two workers cannot share a scope. FCM therefore registers its
+// worker on its own scope - the pattern recommended by the Firebase docs - and
+// getToken() below receives that registration explicitly.
+const MESSAGING_SW_SCOPE = '/firebase-cloud-messaging-push-scope';
+
 // VAPID public key from Firebase console > Project settings > Cloud Messaging >
 // Web configuration > "Web Push certificates". Read from the environment so no
 // secret is committed; see .env.example.
@@ -42,7 +48,7 @@ export const registerMessagingServiceWorker = () => {
   if (!hasServiceWorker()) return Promise.resolve(null);
   if (!registrationPromise) {
     registrationPromise = navigator.serviceWorker
-      .register(SERVICE_WORKER_URL, { scope: '/' })
+      .register(SERVICE_WORKER_URL, { scope: MESSAGING_SW_SCOPE })
       .then(registration => {
         // Ask the SW to take over straight away so notifications work on the
         // very first session, not only after the next reload.
@@ -150,8 +156,8 @@ export const showSystemNotification = async ({ title, body, tag, data, icon, url
 
   const options = {
     body: body || '',
-    icon: icon || '/logo192.png',
-    badge: '/logo192.png',
+    icon: icon || '/icons/icon-192.png',
+    badge: '/icons/favicon-32.png',
     tag: tag || 'quran-app',
     renotify: true,
     data: { ...(data || {}), url: url || data?.url || '/' },

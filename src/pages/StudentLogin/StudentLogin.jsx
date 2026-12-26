@@ -43,9 +43,9 @@ const StudentLogin = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="pt-[55px] flex-grow">
+      <main className="app-main flex-grow">
         <section className={styles.heroSection}>
-          <div className={`${styles.heroContent} container mx-auto px-4 py-16`}>
+          <div className={`${styles.heroContent} container mx-auto px-4 py-10 sm:py-16`}>
             <h1 className="mb-6 text-heading">Student Login</h1>
             <form onSubmit={handleLogin} className="max-w-md mx-auto">
               <div className="mb-4">
@@ -54,7 +54,7 @@ const StudentLogin = () => {
                   autoComplete="username"
                   value={email}
                   onChange={event => setEmail(event.target.value)}
-                  className="w-full p-3 rounded bg-black bg-opacity-50 text-white border border-gray-600"
+                  className="w-full p-3 min-h-[48px] rounded bg-black bg-opacity-50 text-white border border-gray-600"
                   placeholder="Email"
                   required
                 />
@@ -65,7 +65,7 @@ const StudentLogin = () => {
                   autoComplete="current-password"
                   value={password}
                   onChange={event => setPassword(event.target.value)}
-                  className="w-full p-3 rounded bg-black bg-opacity-50 text-white border border-gray-600"
+                  className="w-full p-3 min-h-[48px] rounded bg-black bg-opacity-50 text-white border border-gray-600"
                   placeholder="Password"
                   required
                 />
@@ -74,7 +74,7 @@ const StudentLogin = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 px-6 rounded-lg transition-colors disabled:opacity-50"
+                className="w-full min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white py-3 px-6 rounded-lg transition-colors disabled:opacity-50"
               >
                 {loading ? 'Signing in…' : 'Sign in'}
               </button>

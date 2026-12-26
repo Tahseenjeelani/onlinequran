@@ -152,21 +152,22 @@ const FileManagement = () => {
     <div className="min-h-screen flex flex-col">
       <Header showBackButton backUrl="/teacher-landing" title="Manage Files" />
       
-      <main className="flex-grow pt-20 pb-4 px-4">
+      <main className="flex-grow app-main app-main--tall pb-4 px-3 sm:px-4">
         {error && (
           <div className="bg-red-500 text-white p-3 rounded mb-4">
             {error}
             <button 
               onClick={() => setError(null)} 
-              className="ml-2 float-right"
+              className="tap-target ml-2 float-right inline-flex items-center justify-center"
+              aria-label="Dismiss error"
             >
               ×
             </button>
           </div>
         )}
 
-        <div className="mb-4 flex items-center space-x-2">
-          <label htmlFor="fileInput" className="bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex items-center cursor-pointer">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <label htmlFor="fileInput" className="tap-target bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex items-center cursor-pointer">
             <i className="ri-upload-line mr-2"></i> Upload File
           </label>
           <input 
@@ -204,15 +205,15 @@ const FileManagement = () => {
 
         {/* Share Modal */}
         {showShareModal && currentFile && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className={`${styles.panelSection} p-6 max-w-md w-full`}>
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+            <div className={`${styles.panelSection} p-4 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto`}>
               <h3 className="text-white text-xl mb-4">Share "{currentFile.name}"</h3>
               <div className="space-y-4">
-                <div className="max-h-60 overflow-y-auto">
+                <div className="max-h-60 overflow-y-auto min-h-[44px]">
                   {students.map(student => (
                     <div 
                       key={student.id} 
-                      className="flex items-center p-2 hover:bg-black hover:bg-opacity-20 rounded cursor-pointer"
+                      className="flex items-center gap-2 min-h-[48px] p-2 hover:bg-black hover:bg-opacity-20 rounded cursor-pointer"
                       onClick={() => {
                         if (selectedStudents.includes(student.id)) {
                           setSelectedStudents(selectedStudents.filter(id => id !== student.id));
@@ -238,13 +239,13 @@ const FileManagement = () => {
                       setCurrentFile(null);
                       setSelectedStudents([]);
                     }}
-                    className="bg-gray-600 text-white py-2 px-4 rounded-lg flex-1"
+                    className="tap-target bg-gray-600 text-white py-2 px-4 rounded-lg flex-1"
                   >
                     Cancel
                   </button>
                   <button 
                     onClick={handleShareFile}
-                    className="bg-amber-600 text-white py-2 px-4 rounded-lg flex-1"
+                    className="tap-target bg-amber-600 text-white py-2 px-4 rounded-lg flex-1"
                   >
                     Share
                   </button>

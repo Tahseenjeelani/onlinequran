@@ -1,8 +1,11 @@
 .mobileTabs {
+  --top-offset: 50px;
+  --tabbar-height: 60px;
   height: 100vh;
   height: 100dvh; /* mobile browsers: excludes the collapsing URL bar */
-  padding-top: 50px;
-  padding-bottom: 60px;
+  padding-top: calc(var(--top-offset) + var(--safe-top));
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom));
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
 }
@@ -92,7 +95,9 @@
   background-color: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(8px);
   border-top: 3px solid rgba(255, 255, 255, 0.1);
-  height: 60px;
+  height: calc(var(--tabbar-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  box-sizing: border-box;
   z-index: 1000;
 }
 
@@ -112,6 +117,9 @@
   border: none;
   color: white;
   font-size: 0.7rem;
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
   transition: all 0.3s ease;
   height: 100%;
   width: 100%;

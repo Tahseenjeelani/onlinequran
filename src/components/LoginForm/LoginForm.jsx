@@ -40,7 +40,7 @@ const LoginForm = ({ onSubmit, loading = false }) => {
             placeholder="Password"
           />
         </div>
-        <button type="submit" disabled={loading} className="w-full text-white bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 shadow-lg font-medium rounded-lg px-5 py-2 text-center transition-all disabled:opacity-50">
+        <button type="submit" disabled={loading} className={`${styles.submitButton} w-full text-white bg-gradient-to-r from-teal-400 via-teal-500 to-teal-600 shadow-lg font-medium rounded-lg px-5 py-2 text-center transition-all disabled:opacity-50`}>
           {loading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

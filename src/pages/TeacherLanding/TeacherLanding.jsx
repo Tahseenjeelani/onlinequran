@@ -20,7 +20,7 @@ const TeacherLanding = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="pt-[55px] flex-grow">
+      <main className="app-main flex-grow">
         <section className={styles.heroSection}>
           <div className={`${styles.heroContent} container mx-auto px-4 py-20`}>
             <div className="flex flex-col sm:flex-col justify-center gap-8">

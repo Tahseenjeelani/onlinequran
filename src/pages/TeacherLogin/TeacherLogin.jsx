@@ -52,9 +52,9 @@ const TeacherLogin = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="pt-[55px] flex-grow">
+      <main className="app-main flex-grow">
         <section className={styles.heroSection}>
-          <div className={`${styles.heroContent} container mx-auto px-4 py-16`}>
+          <div className={`${styles.heroContent} container mx-auto px-4 py-10 sm:py-16`}>
             <h1 className="mb-4 text-heading">Teacher Login</h1>
             <LoginForm onSubmit={handleLogin} loading={loading} />
             {error && <p role="alert" className="text-red-400 mt-4 text-center">{error}</p>}

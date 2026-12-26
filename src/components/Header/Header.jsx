@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import InstallPrompt from '../InstallPrompt/InstallPrompt';
 import styles from './Header.module.css';
 
 const Header = ({ showBackButton = false, backUrl = '/' }) => {
   return (
     <header className={`${styles.header} fixed w-full top-0 z-50`}>
-      <div className="container mx-auto px-4 w-full flex items-center justify-center">
+      <div className={`${styles.headerInner} container mx-auto px-4 w-full flex items-center justify-center`}>
         {showBackButton && (
-          <Link to={backUrl} className="text-white absolute left-4">
+          <Link to={backUrl} className={`${styles.backLink} text-white absolute left-2`} aria-label="Go back">
             <i className="ri-arrow-left-line text-xl"></i>
           </Link>
         )}
@@ -19,7 +20,10 @@ const Header = ({ showBackButton = false, backUrl = '/' }) => {
            Ancient Wisdom for the Modern Student
          </span>*/}
         </div>
-        {showBackButton && <div className="w-6"></div>}
+        {/* Install button (only rendered when the browser says the app is installable). */}
+        <div className={`${styles.rightSlot} absolute right-2 flex items-center`}>
+          <InstallPrompt />
+        </div>
       </div>
     </header>
   );

@@ -2,11 +2,11 @@
   display: grid;
   grid-template-columns: 25% 25% 25% 25%;
   grid-template-rows: 40% 60%; /* 35% top, 65% bottom */
-  height: calc(100vh - 51px); /* Full height minus header */
+  height: calc(100vh - 51px - var(--safe-top)); /* Full height minus header */
   gap: 2px;
   padding: 8px;
   box-sizing: border-box;
-  margin-top: 50px; /* Space for header */
+  margin-top: calc(50px + var(--safe-top)); /* Space for header (+ status bar) */
   overflow: hidden; /* Prevent overall scrolling */
 }
 
@@ -15,6 +15,7 @@
   grid-template-rows: 100% !important;
   margin-top: 0;
   height: 100vh; /* Full viewport in fullscreen */
+  height: 100dvh;
 }
 
 .desktopLayout.fullscreen .liveSession,

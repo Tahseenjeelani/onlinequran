@@ -1,15 +1,20 @@
 .mobileTabs {
-  padding-top: 50px;
-  padding-bottom: 40px;
+  /* Layout metrics in one place: header offset + tab bar height, both of which
+     grow by the device safe-area insets when the PWA runs standalone. */
+  --top-offset: 50px;
+  --tabbar-height: 56px;
+  padding-top: calc(var(--top-offset) + var(--safe-top));
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom));
   height: 100vh;
   height: 100dvh; /* mobile browsers: excludes the collapsing URL bar */
+  box-sizing: border-box;
   overflow: hidden;
 }
 
 .mobileTab {
   display: none;
-  height: calc(100vh - 90px);
-  height: calc(100dvh - 90px);
+  height: calc(100vh - var(--top-offset) - var(--tabbar-height) - var(--safe-top) - var(--safe-bottom));
+  height: calc(100dvh - var(--top-offset) - var(--tabbar-height) - var(--safe-top) - var(--safe-bottom));
   padding: 0;
   overflow: hidden;
 }
@@ -259,9 +264,12 @@
   border-top: 3px solid rgba(255, 255, 255, 0.1);
   position: fixed;
   bottom: 0;
-  width: 100%;
-  height: 40px;
-  z-index: 10;
+  left: 0;
+  right: 0;
+  height: calc(var(--tabbar-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  box-sizing: border-box;
+  z-index: 1000;
 }
 
 .footerGrid {
@@ -274,6 +282,8 @@
 .tabButton {
   transition: all 0.3s ease;
   height: 100%;
+  min-height: 44px;
+  min-width: 44px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -284,6 +294,7 @@
   border: none;
   width: 100%;
   font-size: 0.75rem;
+  touch-action: manipulation;
 }
 
 .tabButton.active {
@@ -304,13 +315,10 @@
 /* Mobile-specific adjustments */
 @media (max-width: 768px) {
   .mobileTabs {
-    padding-top: 45px;
+    --top-offset: 45px;
   }
   
-  .mobileTab {
-    height: calc(100vh - 85px);
-    height: calc(100dvh - 85px);
-  }
+
 
   .filesGrid {
     grid-template-columns: 1fr;

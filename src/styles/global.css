@@ -113,3 +113,67 @@ body::before {
   .text-subheading { font-size: 0.80rem; }
 }
 
+
+/* ==========================================================================
+   Responsive / PWA layout helpers
+   ========================================================================== */
+
+:root {
+  /* Zero unless the app runs standalone on a device with insets (iPhone notch,
+     Android gesture bar). Header/layout offsets add these values, so nothing
+     changes in a normal browser tab. */
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+}
+
+@media (display-mode: standalone) {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Guard against accidental horizontal scrolling on narrow screens. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Media can never overflow its container. */
+img,
+video,
+iframe,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+/* Page body offset below the fixed header, plus the status bar when standalone.
+   Used instead of a hard-coded Tailwind pt-* so the PWA never hides content. */
+.app-main {
+  padding-top: calc(55px + var(--safe-top));
+}
+
+.app-main--tall {
+  padding-top: calc(80px + var(--safe-top));
+}
+
+/* Minimum 44×44px touch target for interactive controls on phones. */
+@media (max-width: 767px) {
+  .tap-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* iOS zooms the page when a focused form control is smaller than 16px;
+     components that need it opt in explicitly (see the message composers). */
+  .no-zoom-input {
+    font-size: 16px;
+  }
+}
+
+.tap-target {
+  min-width: 44px;
+  min-height: 44px;
+}

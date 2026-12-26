@@ -1,5 +1,5 @@
 .heroSection {
-  min-height: calc(100vh - 55px);
+  min-height: calc(100vh - 55px - var(--safe-top, 0px));
   display: flex;
   align-items: center;
   justify-content: center;

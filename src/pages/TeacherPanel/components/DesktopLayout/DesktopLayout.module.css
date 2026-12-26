@@ -3,8 +3,8 @@
   display: grid;
   grid-template-columns: 25% 25% 50%;
   grid-template-rows: 40% 60%;
-  height: calc(100vh - 48px);
-  margin-top: 48px;
+  height: calc(100vh - 48px - var(--safe-top));
+  margin-top: calc(48px + var(--safe-top));
   gap: 2px;
   padding: 8px;
   box-sizing: border-box;
@@ -13,6 +13,7 @@
 
 .fullscreenContainer {
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   position: fixed;
   top: 0;

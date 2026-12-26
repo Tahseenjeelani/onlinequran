@@ -4,14 +4,33 @@
 // See https://developers.google.com/web/tools/workbox/modules
 // for the list of available Workbox modules, or add any other
 // code you'd like.
-// You can also remove this file if you'd prefer not to use a
-// service worker, and the Workbox build step will be skipped.
+//
+// This is the app-shell worker. It is built by react-scripts to
+// /service-worker.js at the root of the deployed site, so its scope ("/")
+// covers the whole app - that scope plus a fetch handler is what Chrome needs
+// to consider the page installable/controlled.
+//
+// What it caches (static assets only):
+//   * the precached app shell (HTML, JS, CSS),
+//   * same-origin images, fonts and the local notification sounds in /sounds/,
+//   * the static CDN assets the shell depends on (Tailwind runtime, Remixicon,
+//     Google Fonts).
+//
+// What it must never touch:
+//   * Socket.IO / signaling (https://onlinequran.onrender.com),
+//   * Firebase Auth, Firestore and Storage (googleapis.com, firebaseio.com,
+//     firebasestorage.app, identitytoolkit, securetoken...).
+// `isCacheableRequest` below is a hard guard on top of the explicit routes.
+//
+// FCM push lives in its own worker (public/firebase-messaging-sw.js) registered
+// on the /firebase-cloud-messaging-push-scope: two workers cannot share the "/"
+// scope, and this one owns it.
 
 import { clientsClaim } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { StaleWhileRevalidate } from 'workbox-strategies';
+import { StaleWhileRevalidate, CacheFirst } from 'workbox-strategies';
 
 clientsClaim();
 
@@ -46,18 +65,90 @@ registerRoute(
   createHandlerBoundToURL(process.env.PUBLIC_URL + '/index.html')
 );
 
-// An example runtime caching route for requests that aren't handled by the
-// precache, in this case same-origin .png requests like those from in public/
-registerRoute(
-  // Add in any other file extensions or routing criteria as needed.
-  ({ url }) => url.origin === self.location.origin && url.pathname.endsWith('.png'), // Customize this strategy as needed, e.g., by changing to CacheFirst.
+// ---------------------------------------------------------------------------
+// Cache-safety guard
+// ---------------------------------------------------------------------------
+// Anything that talks to a live backend must bypass the cache completely:
+// signaling (Socket.IO on Render), Firebase Auth/Firestore/Storage and any
+// non-GET request.
+// Firebase/Auth/Firestore/Storage endpoints are listed one by one on purpose:
+// a blanket "googleapis.com" rule would also block the Google Fonts requests
+// that the shell needs to look right offline.
+const NEVER_CACHE_HOSTS = [
+  'onrender.com', // signaling / Socket.IO
+  'firebaseio.com',
+  'firebasedatabase.app',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'firestore.googleapis.com',
+  'firebasestorage.googleapis.com',
+  'firebasestorage.app',
+  'fcmregistrations.googleapis.com',
+  'www.googleapis.com',
+  'gstatic.com/firebasejs', // Firebase SDK chunks requested at runtime
+];
+
+const isCacheableRequest = request => {
+  if (request.method !== 'GET') return false;
+  const url = new URL(request.url);
+  const target = `${url.host}${url.pathname}`;
+  return !NEVER_CACHE_HOSTS.some(host => target.includes(host));
+};
+
+const safeRoute = (matcher, strategy) =>
+  registerRoute(
+    options => matcher(options) && isCacheableRequest(options.request),
+    strategy
+  );
+
+// ---------------------------------------------------------------------------
+// Same-origin static assets
+// ---------------------------------------------------------------------------
+safeRoute(
+  ({ url }) => url.origin === self.location.origin && /\.(?:png|jpg|jpeg|gif|webp|svg|ico)$/.test(url.pathname),
   new StaleWhileRevalidate({
     cacheName: 'images',
-    plugins: [
-      // Ensure that once this runtime cache reaches a maximum size the
-      // least-recently used images are removed.
-      new ExpirationPlugin({ maxEntries: 50 }),
-    ],
+    plugins: [new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 })],
+  })
+);
+
+// Web app manifest: cache-first so the icon set/manifest stays available
+// offline and after a reload without a network round trip.
+safeRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname === '/manifest.webmanifest',
+  new CacheFirst({ cacheName: 'manifest' })
+);
+
+// Local call/message sounds (offline ringtone).
+safeRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/sounds/'),
+  new CacheFirst({
+    cacheName: 'sounds',
+    plugins: [new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 365 * 24 * 60 * 60 })],
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Static CDN assets the shell needs when offline
+// ---------------------------------------------------------------------------
+safeRoute(
+  ({ url }) => url.host === 'cdn.tailwindcss.com',
+  new StaleWhileRevalidate({ cacheName: 'cdn-tailwind' })
+);
+
+safeRoute(
+  ({ url }) => url.host === 'cdn.jsdelivr.net' && url.pathname.includes('remixicon'),
+  new StaleWhileRevalidate({
+    cacheName: 'cdn-remixicon',
+    plugins: [new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 30 * 24 * 60 * 60 })],
+  })
+);
+
+safeRoute(
+  ({ url }) => url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com',
+  new CacheFirst({
+    cacheName: 'fonts',
+    plugins: [new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 })],
   })
 );
 

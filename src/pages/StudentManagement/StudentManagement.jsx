@@ -223,10 +223,10 @@ const StudentManagement = () => {
     <div className="min-h-screen flex flex-col">
       <Header showBackButton backUrl="/teacher-landing" title="Manage Students" />
       
-      <main className="flex-grow pt-20 pb-4 px-4">
+      <main className="flex-grow app-main app-main--tall pb-4 px-3 sm:px-4">
         <button 
           onClick={() => setShowAddModal(true)}
-          className="bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg mb-4 flex items-center transition-all duration-300 transform hover:scale-105 active:scale-95"
+          className="tap-target bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg mb-4 flex items-center transition-all duration-300 transform hover:scale-105 active:scale-95"
         >
           <i className="ri-user-add-line mr-2"></i> Add New Student
         </button>
@@ -235,17 +235,17 @@ const StudentManagement = () => {
           <div className="overflow-y-auto max-h-[calc(100vh-255px)]">
             <div className="space-y-2">
               {students.map(student => (
-                <div key={student.id} className="flex justify-between items-center p-3 hover:bg-white hover:bg-opacity-5 rounded cursor-pointer transition-all duration-200 hover:transform hover:scale-[1.02]" onClick={() => openStudentDetails(student)}>
-                  <div>
-                    <div className="text-white font-medium hover:text-amber-400 transition-colors duration-200">{student.name}</div>
-                    <div className="text-gray-400 text-sm">{student.username} • {student.contact}</div>
+                <div key={student.id} className="flex justify-between items-center gap-2 min-h-[56px] p-3 hover:bg-white hover:bg-opacity-5 rounded cursor-pointer transition-all duration-200 hover:transform hover:scale-[1.02]" onClick={() => openStudentDetails(student)}>
+                  <div className="min-w-0">
+                    <div className="text-white font-medium truncate hover:text-amber-400 transition-colors duration-200">{student.name}</div>
+                    <div className="text-gray-400 text-sm truncate">{student.username} • {student.contact}</div>
                     {student.studentSince && (
                       <div className="text-gray-500 text-xs mt-1">
                         Student since: {new Date(student.studentSince).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center">
+                  <div className="flex items-center shrink-0">
                     <div className={`w-2 h-2 rounded-full mr-2 ${student.onlineStatus === 'online' ? 'bg-green-500' : 'bg-gray-500'}`}></div>
                     <div className="text-gray-400 text-sm capitalize">{student.onlineStatus}</div>
                   </div>
@@ -257,7 +257,7 @@ const StudentManagement = () => {
 
         {/* Add Student Modal - Made scrollable */}
         {showAddModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn p-3 sm:p-4">
             <div className={`${styles.panelSection} p-6 max-w-md w-full max-h-[90vh] flex flex-col animate-slideUp`} ref={modalRef}>
               <h3 className="text-white text-heading mb-4">Add Student</h3>
               <div className="overflow-y-auto pr-2 flex-grow">
@@ -267,28 +267,28 @@ const StudentManagement = () => {
                     placeholder="Full Name"
                     value={newStudent.name}
                     onChange={(e) => setNewStudent({...newStudent, name: e.target.value})}
-                    className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                    className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                   />
                   <input 
                     type="text" 
                     placeholder="Username"
                     value={newStudent.username}
                     onChange={(e) => setNewStudent({...newStudent, username: e.target.value})}
-                    className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                    className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                   />                
                   <input 
                     type="number" 
                     placeholder="Age"
                     value={newStudent.age}
                     onChange={(e) => setNewStudent({...newStudent, age: e.target.value})}
-                    className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                    className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                   />
                   <input 
                     type="text" 
                     placeholder="Contact (Email/Phone)"
                     value={newStudent.contact}
                     onChange={(e) => setNewStudent({...newStudent, contact: e.target.value})}
-                    className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                    className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                   />
                   <div>
                     <label className="text-gray-400 text-sm block mb-1">Student Since (Month & Year)</label>
@@ -296,7 +296,7 @@ const StudentManagement = () => {
                       type="month" 
                       value={newStudent.studentSince}
                       onChange={(e) => setNewStudent({...newStudent, studentSince: e.target.value})}
-                      className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                      className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                     />
                   </div>
                   <input 
@@ -304,20 +304,20 @@ const StudentManagement = () => {
                     placeholder="Password"
                     value={newStudent.password}
                     onChange={(e) => setNewStudent({...newStudent, password: e.target.value})}
-                    className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                    className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                   />
                 </div>
               </div>
               <div className="flex space-x-2 pt-4 mt-4 border-t border-gray-700">
                 <button 
                   onClick={closeAllModals}
-                  className="bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                  className="tap-target bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={handleAddStudent}
-                  className="bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                  className="tap-target bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
                 >
                   Save
                 </button>
@@ -328,7 +328,7 @@ const StudentManagement = () => {
 
         {/* Student Details Modal - Made scrollable */}
         {showDetailModal && selectedStudent && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn p-3 sm:p-4">
             <div className={`${styles.panelSection} p-6 max-w-md w-full max-h-[90vh] flex flex-col animate-slideUp`} ref={modalRef}>
               <div className="flex justify-between items-start mb-2">
                 <h3 className="text-white text-heading">Student Details</h3>
@@ -338,7 +338,7 @@ const StudentManagement = () => {
                       e.stopPropagation();
                       setEditMode(!editMode);
                     }}
-                    className="text-blue-400 hover:text-blue-300 p-1 transition-all duration-300 transform hover:scale-110 active:scale-95"
+                    className="tap-target text-blue-400 hover:text-blue-300 p-1 inline-flex items-center justify-center transition-all duration-300 transform hover:scale-110 active:scale-95" aria-label="Edit student"
                   >
                     <i className="ri-edit-line text-lg"></i>
                   </button>
@@ -347,7 +347,7 @@ const StudentManagement = () => {
                       e.stopPropagation();
                       setShowDeleteConfirm(true);
                     }}
-                    className="text-red-400 hover:text-red-300 p-1 transition-all duration-300 transform hover:scale-110 active:scale-95"
+                    className="tap-target text-red-400 hover:text-red-300 p-1 inline-flex items-center justify-center transition-all duration-300 transform hover:scale-110 active:scale-95" aria-label="Delete student"
                   >
                     <i className="ri-delete-bin-line text-lg"></i>
                   </button>
@@ -363,7 +363,7 @@ const StudentManagement = () => {
                         type="text" 
                         value={selectedStudent.name}
                         onChange={(e) => setSelectedStudent({...selectedStudent, name: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                       />
                     ) : (
                       <div className="text-white p-2 bg-black bg-opacity-20 rounded">{selectedStudent.name}</div>
@@ -377,7 +377,7 @@ const StudentManagement = () => {
                         type="text" 
                         value={selectedStudent.username}
                         onChange={(e) => setSelectedStudent({...selectedStudent, username: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                       />
                     ) : (
                       <div className="text-white p-2 bg-black bg-opacity-20 rounded">{selectedStudent.username}</div>
@@ -391,7 +391,7 @@ const StudentManagement = () => {
                         type="number" 
                         value={selectedStudent.age}
                         onChange={(e) => setSelectedStudent({...selectedStudent, age: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                       />
                     ) : (
                       <div className="text-white p-2 bg-black bg-opacity-20 rounded">{selectedStudent.age}</div>
@@ -405,7 +405,7 @@ const StudentManagement = () => {
                         type="text" 
                         value={selectedStudent.contact}
                         onChange={(e) => setSelectedStudent({...selectedStudent, contact: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                       />
                     ) : (
                       <div className="text-white p-2 bg-black bg-opacity-20 rounded">{selectedStudent.contact}</div>
@@ -419,7 +419,7 @@ const StudentManagement = () => {
                         type="month" 
                         value={selectedStudent.studentSince}
                         onChange={(e) => setSelectedStudent({...selectedStudent, studentSince: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                       />
                     ) : (
                       <div className="text-white p-2 bg-black bg-opacity-20 rounded">
@@ -438,7 +438,7 @@ const StudentManagement = () => {
                         type="text" 
                         value={selectedStudent.password}
                         onChange={(e) => setSelectedStudent({...selectedStudent, password: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40"
                       />
                     ) : (
                       <div className="text-white p-2 bg-black bg-opacity-20 rounded">{selectedStudent.password}</div>
@@ -471,7 +471,7 @@ const StudentManagement = () => {
                       <select 
                         value={selectedStudent.onlineStatus}
                         onChange={(e) => setSelectedStudent({...selectedStudent, onlineStatus: e.target.value})}
-                        className="w-full p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40 cursor-pointer"
+                        className="w-full min-h-[44px] p-2 bg-black bg-opacity-30 text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-black focus:bg-opacity-40 cursor-pointer"
                       >
                         <option value="online">Online</option>
                         <option value="offline">Offline</option>
@@ -515,13 +515,13 @@ const StudentManagement = () => {
                       setEditMode(false);
                       setShowDetailModal(false);
                     }}
-                    className="bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                    className="tap-target bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
                   >
                     Cancel
                   </button>
                   <button 
                     onClick={handleUpdateStudent}
-                    className="bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                    className="tap-target bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
                   >
                     Save
                   </button>
@@ -533,20 +533,20 @@ const StudentManagement = () => {
 
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn p-3 sm:p-4">
             <div className={`${styles.panelSection} p-6 max-w-md w-full animate-slideUp`} ref={modalRef}>
               <h3 className="text-white text-heading mb-4">Confirm Delete</h3>
               <p className="text-white mb-6">Are you sure you want to delete {selectedStudent?.name}?</p>
               <div className="flex space-x-2">
                 <button 
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                  className="tap-target bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={handleDeleteStudent}
-                  className="bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                  className="tap-target bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg flex-1 transition-all duration-300 transform hover:scale-105 active:scale-95"
                 >
                   Delete
                 </button>

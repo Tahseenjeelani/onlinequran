@@ -60,7 +60,7 @@
 .fileName {
   color: white;
   font-weight: 300;
-  font-size: 0.45rem;
+  font-size: 0.62rem;
   line-height: 1;
   word-wrap: break-word;
   overflow-wrap: break-word;
@@ -73,7 +73,7 @@
 
 .fileDetails {
   color: rgba(255, 255, 255, 0.6);
-  font-size: 0.50rem;
+  font-size: 0.58rem;
   margin-top: 1px;
   line-height: 1;
 }
@@ -126,4 +126,41 @@
 
 .deleteButton:hover {
   background-color: #dc2626;
+}
+/* Phones: readable names and 44px touch targets for the row actions. */
+@media (max-width: 767px) {
+  .fileItem {
+    min-height: 56px;
+    padding: 8px 10px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .fileName {
+    font-size: 0.85rem;
+    line-height: 1.25;
+    -webkit-line-clamp: 2;
+  }
+
+  .fileDetails {
+    font-size: 0.7rem;
+    margin-top: 3px;
+  }
+
+  .fileIcon {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .shareButton,
+  .deleteButton {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1rem;
+    padding: 0;
+  }
 }

@@ -17,6 +17,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 1000;
   border-radius: 0;
   overflow: hidden;
@@ -75,8 +76,9 @@
 /* Fullscreen view - fit to vertical height (default) */
 .fileViewer.fullscreen .viewerContent {
   width: 100%;
-  height: calc(100vh - 90px); /* Subtract header (50px) + button area (40px) */
-  margin-top: 90px; /* Start below header + button area */
+  height: calc(100vh - 90px - var(--safe-top, 0px)); /* header (50px) + button area (40px) */
+  height: calc(100dvh - 90px - var(--safe-top, 0px));
+  margin-top: calc(90px + var(--safe-top, 0px)); /* Start below header + button area */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -407,5 +409,16 @@
   .fileToolbar {
     font-size: 0.6rem;
     padding: 3px 6px;
+  }
+}
+
+/* Phones: the fullscreen viewer's back control must stay reachable and tappable. */
+@media (max-width: 767px) {
+  .backButton {
+    top: calc(58px + var(--safe-top, 0px));
+    left: 12px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 }

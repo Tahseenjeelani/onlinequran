@@ -29,14 +29,25 @@ class SocketService {
                 }
             };
             if (!this.socket) {
-                this.socket = io(SOCKET_URL, { autoConnect: false, auth: resolveAuth });
+                this.socket = io(SOCKET_URL, {
+                    autoConnect: false,
+                    auth: resolveAuth,
+                    transports: ['websocket', 'polling']
+                });
+                // If WebSocket-first fails (e.g. a network that only allows polling),
+                // revert to the default polling-first order and let Socket.IO retry.
+                this.socket.on('connect_error', () => {
+                    if (this.socket && this.socket.io?.opts) {
+                        this.socket.io.opts.transports = ['polling', 'websocket'];
+                    }
+                });
                 this.listeners.forEach((callbacks, event) => callbacks.forEach(callback => this.socket.on(event, callback)));
             } else {
                 this.socket.auth = resolveAuth;
             }
             this.socket.connect();
             await new Promise((resolve, reject) => {
-                const timeout = setTimeout(() => reject(new Error('Signaling server connection timed out.')), 10000);
+                const timeout = setTimeout(() => reject(new Error('Signaling server connection timed out.')), 60000);
                 this.socket.once('connect', () => { clearTimeout(timeout); resolve(); });
                 this.socket.once('connect_error', error => { clearTimeout(timeout); reject(error); });
             });

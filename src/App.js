@@ -10,18 +10,17 @@ import TeacherPanel from './pages/TeacherPanel/TeacherPanel';
 import StudentPanel from './pages/StudentPanel/StudentPanel';
 import StudentManagement from './pages/StudentManagement/StudentManagement';
 import FileManagement from './pages/FileManagement/FileManagement';
+import ManageUsers from './pages/ManageUsers/ManageUsers';
+import ResultCards from './pages/ResultCards/ResultCards';
 
 import { SessionProvider } from './context/SessionContext';
 import { CallProvider } from './context/CallContext';
 import SessionRedirect from './components/SessionRedirect/SessionRedirect';
 import BackgroundNotificationBridge from './components/BackgroundNotificationBridge/BackgroundNotificationBridge';
-import useKeepAlive from './hooks/useKeepAlive';
+import KeepAliveGate from './components/KeepAliveGate/KeepAliveGate';
 import messagingService from './services/messagingService';
 
 function App() {
-  // Keeps the Render signaling instance warm while the app is open (5 min ping).
-  useKeepAlive();
-
   // Register the FCM service worker early (no permission prompt here - that is
   // a user gesture inside the call panel) and attach the foreground handler.
   useEffect(() => {
@@ -51,6 +50,9 @@ function App() {
           <SessionRedirect />
           {/* System notifications for calls/messages while the tab is hidden. */}
           <BackgroundNotificationBridge />
+          {/* Teacher-bound Render keep-alive: 12-min ping only while the teacher
+              is visible during Mon-Fri 11:00-18:00 PKT (never for students). */}
+          <KeepAliveGate />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/student-login" element={<StudentLogin />} />
@@ -60,6 +62,8 @@ function App() {
             <Route path="/student-panel" element={<StudentPanel />} />
             <Route path="/student-management" element={<StudentManagement />} />
             <Route path="/file-management" element={<FileManagement />} />
+            <Route path="/manage-users" element={<ManageUsers />} />
+            <Route path="/result-cards" element={<ResultCards />} />
           </Routes>
         </Router>
       </CallProvider>

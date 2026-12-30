@@ -4,6 +4,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const admin = require('firebase-admin');
+const { createTeacherAdminRouter } = require('./teacherAdmin');
 
 if (!admin.apps.length) {
     const creds = process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -28,6 +29,16 @@ const ROLE_COLLECTION = process.env.AUTH_USER_COLLECTION || 'users';
 
 const app = express();
 app.use(cors());
+// JSON bodies are needed by the teacher-only account endpoints only.
+app.use(express.json({ limit: '16kb' }));
+
+// Inbound traffic for the client-side keep-alive and Render's health check.
+// This is not part of the call signaling path.
+app.get('/health', (req, res) => res.json({ ok: true, uptime: process.uptime() }));
+
+// Teacher-only account management (Firebase Admin SDK createUser/updateUser).
+// Mounted on the same server as the signaling service - see server/README.md.
+app.use('/api/teacher', createTeacherAdminRouter({ auth, db, roleCollection: ROLE_COLLECTION }));
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: { origin: process.env.CLIENT_ORIGIN || '*', methods: ['GET', 'POST'] }

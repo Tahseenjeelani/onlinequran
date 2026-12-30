@@ -8,6 +8,37 @@ Each Firebase Auth UID must have a Firestore document at `users/{uid}` with `rol
 
 Existing accounts created by the former username/password-in-Firestore flow must be migrated to Firebase Authentication and linked to a role record. The login forms now use Firebase email/password authentication and verify this record. The Socket.IO server deliberately rejects sessions without a valid ID token or a valid database role.
 
+## Teacher-only account endpoints
+
+The same Render service exposes three REST endpoints under `/api/teacher` (plus
+`GET /health` for the client keep-alive). They are implemented in
+`teacherAdmin.js` and use the Firebase Admin SDK that is already initialized for
+call authentication. They do not touch the Socket.IO call logic.
+
+| Endpoint | Body | Result |
+| --- | --- | --- |
+| `GET /api/teacher/users` | — | `{ ok, users: [{ uid, email, displayName, role, studentId, disabled, createdAt, lastSignIn }] }` |
+| `POST /api/teacher/users` | `{ email, password, displayName?, role?: 'student'\|'teacher', studentId? }` | `201 { ok, uid, user }` — Admin SDK `createUser`, then `users/{uid}` role document |
+| `PATCH /api/teacher/users/:uid` | `{ disabled: boolean }` | `{ ok, user: { uid, disabled } }` — Admin SDK `updateUser(uid, { disabled })` |
+
+Every route requires `Authorization: Bearer <Firebase ID token>`; the token is
+verified with `verifyIdToken` and the caller must have
+`users/{uid}.role === 'teacher'` (re-read from Firestore on every request).
+Missing/invalid token → 401, non-teacher → 403.
+
+Notes:
+
+* Accounts are never created from the browser: the client SDK would sign the
+  teacher out. The temporary password is sent only to this endpoint.
+* If the Firestore role write fails after `createUser`, the Auth user is deleted
+  again so no account exists without a role.
+* Students optionally get `studentId` (an existing `students/{profileId}`), taken
+  from the request or matched by `username` = email / email local part.
+* Required environment: the same Admin credentials as the signaling service
+  (`GOOGLE_APPLICATION_CREDENTIALS` or Application Default Credentials), plus
+  `FIREBASE_PROJECT_ID`/`AUTH_USER_COLLECTION` if they differ from the defaults.
+* `cors()` is already permissive, so the PWA origin can call these endpoints.
+
 ## Local startup
 
 Local configuration lives in two gitignored files (copy the committed templates if setting up a fresh clone):

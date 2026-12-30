@@ -1,0 +1,410 @@
+/* Routine Nazra test result card (item 4). */
+
+.page {
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.heading {
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.subheading {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  max-width: 60ch;
+}
+
+.subheading code {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.printArea {
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  padding: 16px;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.titleField {
+  flex: 1 1 280px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.72rem;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 0.88rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.input:focus {
+  outline: none;
+  border-color: rgba(212, 175, 55, 0.8);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25);
+}
+
+.marksInput {
+  max-width: 110px;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  color: #f4f7f6;
+}
+
+.table th {
+  text-align: left;
+  padding: 6px 8px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.table td {
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+
+.rowNumber {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.78rem;
+  width: 34px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.primaryButton,
+.secondaryButton,
+.ghostButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.primaryButton {
+  border: none;
+  color: #12211f;
+  background: linear-gradient(to right, #f0c76a, #d4af37);
+}
+
+.secondaryButton {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.ghostButton {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: #f2f6f5;
+  font-weight: 500;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.ghostButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: transparent;
+  color: #ffc9c9;
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.errorText {
+  margin: 0;
+  color: #ffb4b4;
+  font-size: 0.82rem;
+}
+
+.noticeText {
+  margin: 0;
+  color: #a7f3d0;
+  font-size: 0.82rem;
+}
+
+.mutedText {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.82rem;
+}
+
+.printMeta {
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.72rem;
+}
+
+.savedSection {
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.savedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelTitle {
+  margin: 0;
+  color: #fff;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.savedList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.savedItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.5rem;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.savedInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.savedTitle {
+  color: #fff;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.savedMeta {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.72rem;
+}
+
+.savedActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #e6efed;
+  font-size: 0.76rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.linkButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dangerLink {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #ffc9c9;
+}
+
+.dangerLink:hover {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+/* Phones: the table becomes stacked rows, still editable. */
+@media (max-width: 720px) {
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tr {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+
+  .table td {
+    padding: 4px 2px;
+  }
+
+  .rowNumber {
+    padding-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .marksInput {
+    max-width: none;
+  }
+}
+
+/* Print / Save as PDF: clean sheet, no chrome. */
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+
+  /* Hide the fixed app header and the page background gradient. */
+  :global(header) {
+    display: none !important;
+  }
+
+  :global(body)::before {
+    display: none !important;
+  }
+
+  :global(main) {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .page,
+  .printArea {
+    background: #fff !important;
+    border: none !important;
+    color: #000 !important;
+    padding: 0 !important;
+    max-width: none;
+    backdrop-filter: none;
+  }
+
+  .heading,
+  .subheading,
+  .printMeta,
+  .label {
+    color: #000 !important;
+  }
+
+  .input {
+    border: 1px solid #999 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .table th {
+    color: #000 !important;
+    border-bottom: 1px solid #000 !important;
+  }
+
+  .rowNumber {
+    color: #000 !important;
+  }
+
+  .savedSection {
+    display: none !important;
+  }
+}

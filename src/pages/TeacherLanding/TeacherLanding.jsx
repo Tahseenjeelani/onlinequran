@@ -44,6 +44,20 @@ const TeacherLanding = () => {
               >
                 Files Management
               </ActionButton>
+
+              <ActionButton 
+                icon="ri-user-settings-line" 
+                onClick={() => navigateWithLoading('/manage-users')}
+              >
+                Manage Users
+              </ActionButton>
+
+              <ActionButton 
+                icon="ri-file-chart-line" 
+                onClick={() => navigateWithLoading('/result-cards')}
+              >
+                Result Cards
+              </ActionButton>
             </div>
           </div>
         </section>

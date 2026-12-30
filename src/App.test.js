@@ -28,11 +28,21 @@ jest.mock('firebase/auth', () => ({
 
 jest.mock('firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
-  doc: jest.fn(() => ({})),
-  getDoc: jest.fn(() => Promise.resolve({ exists: () => false })),
+  doc: jest.fn(() => ({ id: 'mocked-doc' })),
+  getDoc: jest.fn(() => Promise.resolve({ exists: () => false, data: () => ({}) })),
+  getDocs: jest.fn(() => Promise.resolve({ docs: [], empty: true, size: 0 })),
+  addDoc: jest.fn(() => Promise.resolve({ id: 'mocked-doc' })),
+  updateDoc: jest.fn(() => Promise.resolve()),
+  deleteDoc: jest.fn(() => Promise.resolve()),
   collection: jest.fn(() => ({})),
   query: jest.fn(() => ({})),
+  where: jest.fn(() => ({})),
+  orderBy: jest.fn(() => ({})),
+  limit: jest.fn(() => ({})),
   onSnapshot: jest.fn(() => () => {}),
+  arrayUnion: jest.fn(value => value),
+  arrayRemove: jest.fn(value => value),
+  serverTimestamp: jest.fn(() => 'server-timestamp'),
 }));
 
 jest.mock(

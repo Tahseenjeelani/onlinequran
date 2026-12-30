@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header/Header';
 import FileItem from '../TeacherPanel/components/FileItem/FileItem';
+import TeacherNotes from '../../components/TeacherNotes/TeacherNotes';
 import { db, storage } from '../../firebase';
 import { 
   collection, 
@@ -25,6 +26,8 @@ const FileManagement = () => {
   const [selectedStudents, setSelectedStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Files | Notes (teacher-only progress notes live next to file sharing).
+  const [activeSection, setActiveSection] = useState('files');
   const navigate = useNavigate();
 
   // Fetch files and students from Firebase
@@ -166,6 +169,35 @@ const FileManagement = () => {
           </div>
         )}
 
+        <div className={`${styles.sectionTabs} mb-4`} role="tablist" aria-label="Files and notes">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'files'}
+            className={`${styles.sectionTab} ${activeSection === 'files' ? styles.sectionTabActive : ''}`}
+            onClick={() => setActiveSection('files')}
+          >
+            <i className="ri-folder-2-line mr-2" aria-hidden="true"></i> Files
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'notes'}
+            className={`${styles.sectionTab} ${activeSection === 'notes' ? styles.sectionTabActive : ''}`}
+            onClick={() => setActiveSection('notes')}
+          >
+            <i className="ri-sticky-note-line mr-2" aria-hidden="true"></i> Notes
+          </button>
+        </div>
+
+        {activeSection === 'notes' && (
+          <div className={`${styles.panelSection} p-4`}>
+            <TeacherNotes students={students} />
+          </div>
+        )}
+
+        {activeSection === 'files' && (
+        <>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <label htmlFor="fileInput" className="tap-target bg-amber-600 hover:bg-amber-700 text-white py-2 px-4 rounded-lg flex items-center cursor-pointer">
             <i className="ri-upload-line mr-2"></i> Upload File
@@ -202,6 +234,9 @@ const FileManagement = () => {
             )}
           </div>
         </div>
+
+        </>
+        )}
 
         {/* Share Modal */}
         {showShareModal && currentFile && (

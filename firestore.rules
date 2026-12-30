@@ -1,0 +1,113 @@
+rules_version = '2';
+
+// Firestore security rules for the Quran Academy PWA.
+//
+// This file is the reference copy of the rules the app needs. The collections
+// added by this change are the last two blocks:
+//
+//   teacherNotes  -> teacher-only (students can never read them, not even their
+//                    own notes)
+//   resultCards   -> teacher-only
+//
+// The other blocks mirror what the existing client code already does
+// (messaging, file sharing, student profiles, presence, call documents) and are
+// listed unchanged in behaviour. To apply the new rules:
+//
+//   * paste the isTeacher() helper + the teacherNotes/resultCards blocks into the
+//     console rules for project `quranpwa` (Firebase console -> Firestore ->
+//     Rules), or
+//   * review this whole file and deploy it with
+//     `firebase deploy --only firestore:rules`
+//       (after adding "firestore": { "rules": "firestore.rules" } to firebase.json).
+//
+// Review note: deploying this file replaces the project's current rules, so the
+// per-collection blocks below must match what the app does today before it is
+// deployed as a whole.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // users/{uid} carries the role: "teacher" | "student".
+    function roleDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isTeacher() {
+      return isSignedIn() && roleDoc().role == 'teacher';
+    }
+
+    function isStudent() {
+      return isSignedIn() && roleDoc().role == 'student';
+    }
+
+    // students/{profileId} ID mapped on the user document (may be absent).
+    function myStudentId() {
+      return isStudent() ? roleDoc().studentId : null;
+    }
+
+    function isOwnStudentDoc(studentId) {
+      return isStudent() && (studentId == request.auth.uid || studentId == myStudentId());
+    }
+
+    // ------------------------------------------------------------------
+    // Roles / accounts. Only the server (Firebase Admin SDK) writes these;
+    // the teacher tools use /api/teacher on the signaling server.
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isTeacher());
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Student profiles (teacher manages, student updates own presence)
+    // ------------------------------------------------------------------
+    match /students/{studentId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isTeacher();
+      allow update: if isTeacher() || isOwnStudentDoc(studentId);
+    }
+
+    // ------------------------------------------------------------------
+    // Direct messaging (unchanged)
+    // ------------------------------------------------------------------
+    match /messages/{messageId} {
+      allow read, create, update, delete: if isSignedIn();
+    }
+
+    // ------------------------------------------------------------------
+    // Shared files: the teacher manages everything, a student may read the
+    // files shared with them (sharedWith holds students/{profileId} IDs).
+    // ------------------------------------------------------------------
+    match /files/{fileId} {
+      allow read: if isTeacher() || (isStudent() && resource.data.sharedWith.hasAny([request.auth.uid, myStudentId()]));
+      allow create, update, delete: if isTeacher();
+    }
+
+    // ------------------------------------------------------------------
+    // Call documents written by the client call service (unchanged)
+    // ------------------------------------------------------------------
+    match /calls/{callId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isTeacher();
+    }
+
+    // ------------------------------------------------------------------
+    // NEW (item 3): teacher progress notes - teacher only.
+    // Students must not be able to read these at all, not even their own.
+    // ------------------------------------------------------------------
+    match /teacherNotes/{doc} {
+      allow read, write: if isTeacher();
+    }
+
+    // ------------------------------------------------------------------
+    // NEW (item 4): routine Nazra test result cards - teacher only.
+    // ------------------------------------------------------------------
+    match /resultCards/{doc} {
+      allow read, write: if isTeacher();
+    }
+  }
+}

@@ -71,19 +71,28 @@ Key points:
 * The student panels no longer redirect to `/student-login` while the session is
   still restoring — they show "Restoring your session…" instead.
 
-## 4. Render keep-alive
+## 4. Render keep-alive (teacher-bound, scheduled)
+
+Updated: the keep-alive is now teacher-only and limited to teaching hours, so the
+free Render instance can spin down outside them. Full details in
+`docs/TEACHER_TOOLS.md`; in short:
 
 * `src/services/keepAliveService.js` sends a GET to
   `${REACT_APP_SIGNALING_SERVER || 'https://onlinequran.onrender.com'}/health`
-  ~1.5s after mount and then every **5 minutes**, while the app is open.
+  every **12 minutes** (under Render's 15-minute idle threshold).
+* It only runs when the signed-in account is a **teacher**
+  (`users/{uid}.role === 'teacher'`), the page is **visible**, and the current
+  **Pakistan time is Monday-Friday 11:00-18:00**.
+* It stops on logout, on `visibilitychange` to hidden, and when the window ends;
+  it restarts with one immediate ping when the page becomes visible again inside
+  the window. Student accounts never ping.
 * `mode: 'no-cors'`, response ignored, failures swallowed: no console noise, no
   UI, no interaction with the Socket.IO connection.
 * A single interval guarded by a module-level id, so React StrictMode double
-  mounting cannot create two pingers. Started/stopped from `useKeepAlive()`
-  mounted once in `App.js`.
-* Free tier spins down after 15 minutes idle; 5-minute pings keep it awake while
-  a tab is open (750 free instance-hours/month covers one always-on service).
-  A sleeping instance is still handled gracefully by item 3.
+  mounting cannot create two pingers. Started/stopped from `useKeepAlive()`,
+  mounted once through `KeepAliveGate` inside `SessionProvider`.
+* 35 hours/week (~150 instance-hours/month) instead of ~744, and a sleeping
+  instance is still handled gracefully by item 3.
 
 ## 5. Local sounds
 
@@ -201,7 +210,7 @@ manifest.
 | --- | --- | --- |
 | a | Call works on mobile small + desktop | Chrome DevTools device mode 375×667 and ≥1024px: teacher starts the session, student answers. Check mute, camera, Share Screen (teacher, only while live), End/Leave, PiP visible, no clipped buttons. Repeat in landscape 667×375. |
 | b | No login required after reload | Log in as teacher, open `/teacher-panel`, reload (F5). You stay on the panel and the call can be started immediately. Close and reopen the browser, open the site → teacher panel. |
-| c | Render stays awake | With the app open, idle for 10+ minutes, then start a call: no cold-start delay. Network tab shows a `/health` request every 5 minutes (filter `health`). |
+| c | Render stays awake (teacher, teaching hours) | Signed in as the teacher during Mon-Fri 11:00-18:00 PKT, idle for 15+ minutes, then start a call: no cold-start delay. Network tab shows a `/health` request every 12 minutes (filter `health`). Signed in as a student, or outside the window, no `/health` request is made. |
 | d | Local ringtone without network | DevTools → Network → Offline (or airplane mode) after the first load. Have the teacher call the student: the ringtone plays from `/sounds/call-ring.wav` and no request goes to `actions.google.com`. |
 | e | Background notification with the tab hidden | Grant notifications via the "🔔 Enable alerts" button, then switch tabs/app. Teacher calls: a system notification appears; clicking focuses the app. (With FCM token configured, server-sent pushes use the same path.) |
 | f | Shared file opens offline | Open a shared file once while online (badge changes to "Saved offline"), go offline (DevTools Offline), open it again: it renders from IndexedDB with no network request. |
